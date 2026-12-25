@@ -1,0 +1,116 @@
+/* EP40 · Đã trao đi sự thân mật, em có còn quyền rời đi? Đi cùng My (trang), mẹ (me), chị (co4), người yêu cũ (gioi), người mới (ban) */
+phim('EP40', 942, () => {
+
+S(0, 'room:k', 'arch@960,460', [A('trang', 700, 'mid > sad write +book'), T('mail', 1290, 310, 145, 0.00, null, -0.9)])
+S(9.23, 'street:e', 'fade', [A('trang', 960, '0 worry chin'), T([[9.23, 'q'], [12.96, 'handsh']], 1330, 300, 130, 9.23)])
+S(16.85, 'dock:k', 'push', [A('trang', 780, '0 sad'), I('door', 1420, 300, 1.8, 16.85)])
+S(23.03, 'den:e', 'fade', [A('trang', 960, '0 soft down'), I('photo', 680, 175, 1.5, 23.03)])
+S(34.33, 'lake:e', 'arch@960,400', [I('mail', 780, 470, 2.6, 34.33), I('lock', 1140, 460, 2.6, 42.67)], { cam: [[34.33, 960, 540, 1.15], [42.67, 960, 540, 1.02]] })
+S(49.81, 'class:n', 'push', [A('nhan', 380, '> calm write +book'), I('tag', 890, 270, 1.5, 49.81), I('coin', 1110, 270, 1.5, 55.49)])
+S(58.71, 'dusk', 'fade', [I('puzzle', 660, 420, 2.2, 58.71), I('key', 1260, 420, 2.2, 62.59)])
+
+S(67.41, 'cream', 'arch@960,460', [cards([[68.01, 'heart', C.sky], [71.30, 'ring', '#fff1cf'], [73.64, 'dots', '#f6e3dc']], { kind: 'tag', y: 420, s: 2.1, gap: 430 })])
+S(81.95, 'dusk', 'fade', [I('paper', 660, 420, 2.2, 81.95), I('no', 770, 519, 0.88, 81.95+.7, null, { still: 1 }), I('ring', 1260, 420, 2.2, 86.11), I('no', 1370, 519, 0.88, 86.11+.7, null, { still: 1 })])
+S(94.73, 'dusk', 'push', [I('heart', 960, 420, 2.6, 94.73)])
+
+S(98.26, 'room:k', 'arch@960,460', [guong(1270, 470, 1, 'trang', ['sad']), A('trang', 640, 'back >'), T('star', 640, 185, 100, 98.26, null, 0.8)])
+S(102.63, 'kitchen:n', 'push', [A('me', 560, 'tb > calm talk'), A('trang', 1340, 'tb < worry'), TB(), T('family', 960, 230, 115, 102.63, null, -0.7)])
+S(109.89, 'class:n', 'fade', [A('nhan', 380, '> talk write +book'), T('scale', 890, 285, 100, 109.89), I('paper', 1110, 270, 1.5, 118.11)])
+S(122.23, 'dusk', 'push', [I('people', 960, 420, 2.6, 122.23)])
+S(132.71, 'dusk', 'fade', [I('clock', 660, 420, 2.2, 132.71), I('sign', 1260, 420, 2.2, 135.61)])
+S(143.91, 'den:k', 'push', [A('trang', 960, '0 tired down'), I('mask', 680, 175, 1.5, 143.91, 149.03), I('q', 680, 175, 1.5, 149.03)])
+S(154.39, 'cream', 'fade', [cards([[154.99, 'family', '#fff1cf'], [157.99, 'ring', '#f6e3dc'], [160.51, 'leaf', '#e3efe0']], { y: 420, s: 2.1, gap: 430 })])
+
+S(169.25, 'street:n', 'arch@960,460', [A('trang', 960, '0 calm hips'), T('mail', 1330, 300, 130, 169.25)])
+S(183.13, 'kitchen:e', 'fade', [A('me', 560, 'tb > happy talk'), A('trang', 1340, 'tb < smile'), TB(), T('ring', 960, 230, 115, 183.13, null, -0.7)])
+S(194.31, 'room:k', 'push', [A('trang', 700, 'mid > worry scratch'), T('talk', 1290, 310, 145, 194.31, null, -0.9)])
+S(205.63, 'den:e', 'fade', [A('bo', 600, '> calm talk'), A('me', 860, '> calm down'), A('ly', 1180, '< calm hips'), I('shield', 680, 175, 1.5, 205.63)])
+S(213.61, 'dusk', 'push', [I('medal', 660, 420, 2.2, 213.61), I('heart', 1260, 420, 2.2, 219.19), I('no', 1370, 519, 0.88, 219.19+.7, null, { still: 1 })])
+S(227.73, 'den:e', 'fade', [sofa(960, 640), A('me', 840, 'seat > soft talk'), A('ly', 1080, 'seat < soft'), T([[227.73, 'family'], [232.89, 'heart']], 1430, 260, 110, 227.73)])
+
+S(238.89, 'room:n', 'arch@960,460', [A('trang', 700, 'mid > calm down'), T('lock', 1290, 310, 145, 238.89, null, -0.9)])
+S(243.41, 'kitchen:n', 'fade', [A('trang', 560, 'tb > sad talk'), A('me', 1340, 'tb < soft'), TB(), T('rain', 960, 230, 115, 243.41, null, -0.7)])
+S(250.73, 'cream', 'push', [cards([[250.73, 'medic', '#f6e3dc'], [254.54, 'people', '#e3efe0'], [256.51, 'shield', C.sky]], { kind: 'tag', y: 420, s: 2.1, gap: 430 })])
+S(263.37, 'dusk', 'fade', [I('cert', 660, 420, 2.2, 263.37), I('no', 770, 519, 0.88, 263.37+.7, null, { still: 1 }), I('hand', 1260, 420, 2.2, 266.61)])
+S(277.03, 'walk:e', 'push', [A('co4', 770, '> smile down'), A('trang', 1100, '< smile down'), T('heart', 960, 205, 105, 277.03)])
+S(281.65, 'cafe:e', 'fade', [A('co4', 560, 'tb > asks'), A('trang', 1340, 'tb < sad'), TB(), T('hand', 960, 230, 115, 281.65, null, -0.7)])
+S(294.57, 'dusk', 'push', [I('leaf', 660, 420, 2.2, 294.57), I('couple', 1260, 420, 2.2, 301.19)])
+
+S(304.01, 'rainwin:k', 'arch@960,460', [I('lock', 960, 420, 2.6, 304.01)])
+S(316.33, 'teal', 'push', [fork(316.33), A('trang', 960, 'back', { y: 1010, s: 1.2 })])
+S(329.95, 'cream', 'fade', [cards([[329.95, 'puzzle', '#fff1cf'], [332.73, 'heart', '#f6e3dc'], [337.47, 'check', '#e3efe0']], { y: 420, s: 2.1, gap: 430 }), I('no', 635, 530, 1, 329.95+.7, null, { still: 1 }), I('no', 1495, 530, 1, 337.47+.7, null, { still: 1 })])
+S(339.49, 'dusk', 'push', [I('key', 660, 420, 2.2, 339.49), I('fence', 1260, 420, 2.2, 341.11)])
+
+S(347.62, 'street:e', 'arch@960,460', [A('trang', 960, '0 worry down'), T('paper', 1330, 300, 130, 347.62)])
+S(361.29, 'cream', 'push', [cards([[362.19, 'medic', C.sky], [363.53, 'handsh', '#fff1cf'], [364.37, 'paper', C.sky]], { kind: 'tag', y: 420, s: 2.1, gap: 430 })])
+S(376.05, 'class:n', 'fade', [A('nhan', 380, '> talk write +book'), I('medic', 890, 270, 1.5, 376.05), I('cert', 1110, 270, 1.5, 379.15), I('no', 1185, 337, 0.6, 379.15+.7, null, { still: 1 })])
+S(386.69, 'den:e', 'push', [sofa(960, 640), A('trang', 840, 'seat > talk'), A('ban', 1080, 'seat < calm'), T('clock', 1430, 260, 110, 386.69)])
+S(393.17, 'dusk', 'fade', [I('sign', 660, 420, 2.2, 393.17), I('lock', 1260, 420, 2.2, 399.01)])
+S(407.25, 'cafe:e', 'push', [A('ban', 560, 'tb > calm talk'), A('trang', 1340, 'tb < sad'), TB(), T('puzzle', 960, 230, 115, 407.25, null, -0.7)])
+S(415.79, 'dusk', 'fade', [I('talk', 660, 420, 2.2, 415.79), I('no', 770, 519, 0.88, 415.79+.7, null, { still: 1 }), I('star', 1260, 420, 2.2, 424.19)])
+S(426.37, 'dusk', 'push', [T('scale', 960, 420, 166, 426.37)])
+
+S(432.27, 'room:k', 'arch@960,460', [A('trang', 700, 'mid > sad'), T('man', 1290, 310, 145, 432.27, null, -0.9)])
+S(441.23, 'dock:k', 'push', [A('trang', 780, '0 think chin'), I('q', 1420, 300, 1.8, 441.23)])
+S(447.29, 'cream', 'fade', [cards([[447.89, 'book', C.sky], [451.19, 'sprout', '#f6e3dc'], [452.83, 'sign', '#e3efe0']], { y: 420, s: 2.1, gap: 430 })])
+
+S(460.25, 'den:k', 'arch@960,460', [sofa(960, 640), A('trang', 960, 'seat > sad'), T([[460.25, 'heart'], [466.23, 'talk']], 1430, 260, 110, 460.25)])
+S(469.47, 'dusk', 'fade', [I('photo', 660, 420, 2.2, 469.47), I('clock', 1260, 420, 2.2, 475.99)])
+S(478.86, 'room:k', 'push', [A('trang', 700, 'mid > sad phone'), T('photo', 1290, 310, 145, 478.86, null, -0.9)])
+S(490.61, 'cream', 'fade', [panels([[490.61, 'lake:n', [A('trang', 960, '0 happy down')]], [493.85, 'cafe:n', [A('lan', 840, '> smile chest'), A('trang', 1090, '< smile chest')]], [495.76, 'walk:e', [A('trang', 960, '0 happy +bag')]]])])
+S(498.11, 'dock:e', 'push', [A('trang', 780, '0 soft down'), I('clock', 1230, 300, 1.8, 498.11), I('photo', 1500, 300, 1.8, 502.31)])
+S(505.39, 'dusk', 'fade', [I('photo', 660, 420, 2.2, 505.39), I('shield', 1260, 420, 2.2, 508.85)])
+S(514.23, 'dusk', 'push', [I('sun', 660, 420, 2.2, 514.23), I('tag', 1260, 420, 2.2, 518.21), I('no', 1370, 519, 0.88, 518.21+.7, null, { still: 1 })])
+S(527.61, 'dusk', 'fade', [I('broken', 580, 420, 2.2, 527.61), I('heart', 960, 420, 2.2, 529.17), I('key', 1340, 420, 2.2, 534.58)])
+
+S(540.87, 'room:n', 'arch@960,460', [A('trang', 700, 'mid > calm hips'), T('heart', 1290, 310, 145, 540.87, null, -0.9)])
+S(553.73, 'dusk', 'fade', [I('couple', 660, 420, 2.2, 553.73), I('no', 770, 519, 0.88, 553.73+.7, null, { still: 1 }), I('lock', 1260, 420, 2.2, 558.63), I('no', 1370, 519, 0.88, 558.63+.7, null, { still: 1 })])
+S(562.93, 'cream', 'push', [panels([[562.93, 'class:n', [A('trang', 960, '0 happy write +book')]], [566.51, 'office:n', [A('trang', 960, '0 smile +laptop')]], [569.97, 'cafe:e', [A('trang', 840, '> happy down'), A('co4', 1090, '< happy down')]]])])
+
+S(573.11, 'clinic:n', 'arch@960,460', [A('bacsi', 560, 'tb > calm talk'), A('trang', 1360, 'tb < calm'), TB(), I('medic', 960, 640, 1.2, 573.11)])
+S(580.01, 'rainwin:k', 'push', [I('photo', 760, 420, 2.2, 580.01), I('shield', 1160, 420, 2.2, 583.65)])
+S(594.09, 'cafe:n', 'fade', [A('co4', 560, 'tb > calm talk'), A('trang', 1340, 'tb < calm'), TB(), T('shield', 960, 230, 115, 594.09, null, -0.7)])
+
+S(601.35, 'street:e', 'arch@960,460', [A('gioi', 770, '> soft talk'), A('trang', 1100, '< wow cover'), T('heart', 960, 205, 105, 601.35)])
+S(605.03, 'dock:e', 'fade', [A('trang', 780, '0 soft down'), I('handsh', 1420, 300, 1.8, 605.03)])
+S(618.91, 'dusk', 'push', [I('heart', 660, 420, 2.2, 618.91), I('puzzle', 1260, 420, 2.2, 621.77), I('no', 1370, 519, 0.88, 621.77+.7, null, { still: 1 })])
+S(622.63, 'cafe:n', 'fade', [A('gioi', 560, 'tb > calm talk'), A('trang', 1340, 'tb < calm'), TB(), T('sprout', 960, 230, 115, 622.63, null, -0.7)])
+S(637.07, 'dusk', 'push', [I('cert', 660, 420, 2.2, 637.07), I('no', 770, 519, 0.88, 637.07+.7, null, { still: 1 }), I('talk', 1260, 420, 2.2, 641.79), I('no', 1370, 519, 0.88, 641.79+.7, null, { still: 1 })])
+
+S(645.74, 'stall:e', 'arch@960,460', [A('trang', 960, '0 happy +bag'), I('gift', 960, 210, 1.4, 645.74)])
+S(653.77, 'street:m', 'push', [A('trang', 960, '0 soft chest'), T('gift', 1330, 300, 130, 653.77)])
+S(668.11, 'dusk', 'fade', [I('box', 660, 420, 2.2, 668.11), I('sign', 1260, 420, 2.2, 673.97)])
+S(676.25, 'dock:m', 'push', [A('trang', 780, '0 soft down'), I('leaf', 1230, 300, 1.8, 676.25), I('book', 1500, 300, 1.8, 687.63), I('no', 1590, 381, 0.72, 687.63+.7, null, { still: 1 })])
+
+S(689.47, 'den:e', 'arch@960,460', [A('bo', 600, '> calm chin'), A('me', 860, '> calm chin'), A('ly', 1180, '< calm down'), I('talk', 680, 175, 1.5, 689.47)])
+S(695.75, 'kitchen:e', 'push', [A('ly', 560, 'tb > sad talk'), A('me', 1340, 'tb < calm'), TB(), T('broken', 960, 230, 115, 695.75, null, -0.7)])
+S(710.13, 'cream', 'fade', [cards([[711.32, 'shield', '#e3efe0'], [713.91, 'house', C.sky], [717.52, 'medal', '#fff1cf']], { y: 420, s: 2.1, gap: 430 }), I('no', 1495, 530, 1, 717.52+.7, null, { still: 1 })])
+S(719.73, 'den:n', 'push', [sofa(960, 640), A('bo', 840, 'seat > calm'), A('me', 1080, 'seat < calm'), T('leaf', 1430, 260, 110, 719.73)])
+S(730.97, 'dusk', 'fade', [I('check', 660, 420, 2.2, 730.97), T('dots', 1260, 420, 140, 739.17)])
+S(744.85, 'dusk', 'push', [I('puzzle', 660, 420, 2.2, 744.85), I('tag', 1260, 420, 2.2, 751.31), I('no', 1370, 519, 0.88, 751.31+.7, null, { still: 1 })])
+S(760.65, 'dusk', 'fade', [I('handsh', 960, 420, 2.6, 760.65)])
+
+S(767.15, 'park:n', 'arch@960,460', [A('ngoc', 600, '> happy down'), A('trang', 860, '> smile down'), A('ban', 1180, '< smile hips'), I('sun', 950, 205, 1.6, 767.15)])
+S(778.67, 'cafe:n', 'fade', [A('ban', 560, 'tb > laugh talk'), A('trang', 1340, 'tb < laugh'), TB(), T([[778.67, 'star'], [782.22, 'calendar']], 960, 230, 115, 778.67, null, -0.7)])
+S(784.45, 'dock:e', 'push', [A('trang', 780, '0 soft down'), I('leaf', 1420, 300, 1.8, 784.45)])
+S(796.09, 'cafe:e', 'fade', [A('ban', 560, 'tb > smile talk'), A('trang', 1340, 'tb < happy'), TB(), T('tv', 960, 230, 115, 796.09, null, -0.7)])
+S(806.37, 'dusk', 'push', [I('medic', 660, 420, 2.2, 806.37), I('no', 770, 519, 0.88, 806.37+.7, null, { still: 1 }), I('crown', 1260, 420, 2.2, 812.36), I('no', 1370, 519, 0.88, 812.36+.7, null, { still: 1 })])
+
+S(818.11, 'kitchen:k', 'arch@960,460', [A('me', 560, 'tb > soft talk'), A('trang', 1340, 'tb < sad'), TB(), T('house', 960, 230, 115, 818.11, null, -0.7)])
+S(826.45, 'kitchen:n', 'push', [A('me', 560, 'tb > happy'), A('trang', 1340, 'tb < happy'), TB(), T([[826.45, 'heart'], [829.78, 'paper']], 960, 230, 115, 826.45, null, -0.7)])
+S(840.21, 'dusk', 'fade', [I('family', 660, 420, 2.2, 840.21), I('heart', 1260, 420, 2.2, 845.73)])
+
+S(847.71, 'street:m', 'arch@960,460', [A('trang', 960, '0 smile down'), T('mirror', 1330, 300, 130, 847.71)])
+S(858.25, 'dock:m', 'fade', [A('trang', 780, '0 calm down'), I('lock', 1420, 300, 1.8, 858.25), I('no', 1510, 381, 0.72, 858.25+.7, null, { still: 1 })])
+S(863.87, 'dusk', 'push', [I('key', 580, 420, 2.2, 863.87), I('heart', 960, 420, 2.2, 867.39), I('sun', 1340, 420, 2.2, 871.15)])
+
+S(875.87, 'room:e', 'arch@960,460', [A('trang', 700, 'mid > soft write +book'), T([[875.87, 'mail'], [885.21, 'ring']], 1290, 310, 145, 875.87, null, -0.9)])
+S(887.87, 'cream', 'push', [cards([[888.47, 'compass', C.sky], [891.73, 'hand', '#fff1cf'], [893.82, 'key', '#f6e3dc']], { kind: 'tag', y: 420, s: 2.1, gap: 430 })])
+S(898.05, 'dock:k', 'fade', [A('trang', 780, '0 sad'), I('heart', 1420, 300, 1.8, 898.05)])
+S(908.57, 'walk:n', 'push', [A('trang', 960, '0 calm hips'), T('q', 1330, 300, 130, 908.57)])
+
+S(916.73, 'room:e', 'arch@960,460', [A('trang', 700, 'mid > soft write +book'), T('mail', 1290, 310, 145, 916.73, null, -0.9)])
+S(927.31, 'dock:e', 'push', [A('trang', 780, '0 smile hips'), I('sign', 1420, 300, 1.8, 927.31)])
+S(937.03, 'sill:e', 'fade', [I('mail', 780, 400, 2.1, 937.03), I('sun', 1160, 400, 2.1, 940.22)])
+
+})

@@ -2,14 +2,13 @@ import { createScene } from './scene.js'
 
 const $ = id => document.getElementById(id)
 const { series, summary, settings, chapters } = window.PODCAST_CONFIG
-const root = document.documentElement, audio = $('audio')
-let video = $('video')
+const root = document.documentElement, audio = $('audio'), live = $('live')
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const pad = n => String(n).padStart(2, '0')
 const clock = s => (s = Math.floor(s), s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`)
 const minutes = s => `${Math.round(s / 60)} phút`
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n }
-const drawing = id => { const t = document.createElement('template'); t.innerHTML = `<svg aria-hidden="true"><use href="#o-${id}"/></svg>`; return t.content.firstChild }
+const symbol = id => { const t = document.createElement('template'); t.innerHTML = `<svg aria-hidden="true"><use href="#${id}"/></svg>`; return t.content.firstChild }
 
 /* ---------- Danh sách bài ---------- */
 const all = { id: 'all', title: summary.title, sub: 'Nghe một mạch', art: null, ...pickTrack(summary) }
@@ -17,7 +16,7 @@ const episodes = chapters.flatMap(c => c.episodes.map(e => ({
   id: e.id, title: e.title, sub: `Chương ${+c.number}: ${c.title}`, art: pad(+c.number), chapter: c, ...pickTrack(e),
 })))
 const byId = new Map([all, ...episodes].map(t => [t.id, t]))
-function pickTrack({ audio, duration, description }) { return { src: audio, duration, description } }
+function pickTrack({ audio, duration, description, film }) { return { src: audio, duration, description, film } }
 
 /* ---------- Ghi nhớ trên máy người nghe ---------- */
 const KEY = 'hoc-cach-yeu'
@@ -39,10 +38,11 @@ const now = () => pendingSeek ?? audio.currentTime
 function load(track, play, at = memory.pos[track.id] ?? 0) {
   if (track !== current) {
     savePosition()
-    current = track; memory.last = track.id; pulse = null
+    current = track; memory.last = track.id; pulse = null; captions = []
     pendingSeek = at
     audio.src = track.src; audio.playbackRate = audio.defaultPlaybackRate = memory.rate
     getData(`data/pulse/${track.id}.bin`, r => r.arrayBuffer()).then(b => { if (b && current === track) pulse = new Uint8Array(b) })
+    if (track === all || track.film) words(track)
     showTrack()
   } else seek(at)
   remember()
@@ -87,7 +87,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveP
 /* ---------- Vẽ danh sách ---------- */
 const rows = new Map()
 function row(track, title, detail, time, onclick) {
-  const b = el('button', { className: 'row', onclick }, el('span', {}, el('b', { textContent: title }), ...(detail ? [el('small', { textContent: detail })] : [])), el('time', { textContent: time }))
+  const b = el('button', { className: 'row', onclick }, el('i', { className: 'dot' }, symbol('i-play'), symbol('i-pause')), el('span', {}, el('b', { textContent: title }), ...(detail ? [el('small', { textContent: detail })] : [])), el('time', { textContent: time }))
   if (track) rows.set(track.id, b)
   return el('li', {}, b)
 }
@@ -102,7 +102,7 @@ $('sub-ep').textContent = `${episodes.length} tập, ${Math.floor(episodes.reduc
 
 $('pane-ep').append(goEpisode, el('div', { className: 'list' }, ...chapters.map(c => {
   const list = episodes.filter(e => e.chapter === c)
-  const head = el('summary', {}, drawing(pad(+c.number)), el('div', { textContent: c.title }), el('span', { textContent: list.length > 1 ? `${list.length} tập` : minutes(list[0].duration) }))
+  const head = el('summary', {}, symbol(`o-${pad(+c.number)}`), el('div', { textContent: c.title }), el('span', { textContent: list.length > 1 ? `${list.length} tập` : minutes(list[0].duration) }), symbol('i-down'))
   const d = el('details', { name: 'chapter' }, head, el('p', { className: 'about', textContent: c.description }),
     el('ol', {}, ...list.map(e => row(e, e.title, e.description, minutes(e.duration), () => resume(e)))))
   d.dataset.chapter = c.id
@@ -144,15 +144,16 @@ function showTrack() {
   const art = current.art === '00' ? null : current.art
   $('guest').classList.add('away')
   if (art) setTimeout(() => { $('guest').firstElementChild.setAttribute('href', `#o-${art}`); $('guest').classList.remove('away') }, 320)
-  $('film').hidden = current !== all || !summary.video?.length
-  $('words').hidden = current !== all
-  if ($('film').hidden) setFilm(false)
+  $('film').hidden = !current.film
+  $('words').hidden = current !== all && !current.film
+  setFilm(film && !!current.film)
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: current.title, artist: series.title, album: current.sub })
   $('caption').textContent = ''; shownCaption = -1; shownSection = -1
   paintTime(); showPlaying()
 }
 function showPlaying() {
   const on = !audio.paused
+  root.classList.toggle('playing', on)
   $('play').firstElementChild.firstElementChild.setAttribute('href', on ? '#i-pause' : '#i-play')
   $('play').setAttribute('aria-label', on ? 'Tạm dừng' : 'Phát')
   document.title = on ? `${current.title} | ${series.title}` : `${series.title} | Podcast`
@@ -167,9 +168,8 @@ function paintTime() {
   if (!dragging) $('seek').value = t
   $('seek').setAttribute('aria-valuetext', `${clock(t)} trên ${clock(current.duration)}`)
   $('t-now').textContent = clock(t)
-  if (current !== all) return
   const s = lastBefore(sections, t)
-  if (s !== shownSection) {
+  if (current === all && s !== shownSection) {
     shownSection = s
     ;[...sectionList.children].forEach((li, i) => i === s ? li.firstChild.setAttribute('aria-current', 'true') : li.firstChild.removeAttribute('aria-current'))
     $('now-sub').textContent = sections[s]?.[1] ?? all.sub
@@ -180,11 +180,17 @@ function paintTime() {
     setTimeout(() => { if (shownCaption === c) { $('caption').textContent = captions[c]?.[1] ?? ''; $('caption').classList.remove('out') } }, 180)
   }
 }
-getData('data/all.json', r => r.json()).then(d => {
+// Lời chạy: bản một mạch nằm trong all.json, tập lẻ nằm trong data/words/<id>.json.
+const outline = getData('data/all.json', r => r.json())
+async function words(track) {
+  const list = track === all ? (await outline)?.captions : await getData(`data/words/${track.id}.json`, r => r.json())
+  if (list && current === track) { captions = list; shownCaption = -1; paintTime() }
+}
+outline.then(d => {
   if (!d) return
-  sections = d.sections; captions = d.captions
+  sections = d.sections
   sectionList.append(...sections.map(([t, title]) => row(null, title, '', clock(t), () => load(all, true, t))))
-  shownSection = shownCaption = -1; paintTime()
+  shownSection = -1; paintTime()
 })
 
 /* ---------- Khung cảnh và âm nền ---------- */
@@ -268,34 +274,42 @@ if ('mediaSession' in navigator) for (const [name, act] of [['play', start], ['p
   ['previoustrack', () => neighbour(-1) && load(neighbour(-1), true)], ['nexttrack', () => neighbour(1) && load(neighbour(1), true)], ['seekto', e => seek(e.seekTime)]])
   try { navigator.mediaSession.setActionHandler(name, act) } catch { /* trình duyệt không hỗ trợ thao tác này */ }
 
-/* ---------- Video: chỉ là lớp hình, câm, luôn chạy theo audio ----------
-   config.js: summary.video = [{ "start": 0, "src": "video/phan-1.mp4" }, ...], start là giây trong bản một mạch. */
-let film = false, part = null, spare = null
+/* ---------- Phim: bộ vẽ film/kit.js vẽ thẳng cảnh ở giây đang nghe ----------
+   config.js: "film" là file cảnh của bản một mạch hoặc của từng tập, dựng từ video-src/. */
+let film = false
 function setFilm(on) {
-  film = on; press('film', on)
-  if (!on) { video.hidden = true; video.pause() }
+  film = on; press('film', on); opening = null
+  $('watch').hidden = on || !current.film
+  if (!on) live.hidden = true
 }
-$('film').onclick = () => morph(() => { setFilm(!film); if (film) setWide(true); syncFilm() })
-function syncFilm() {
-  if (!film || document.hidden) return video.pause()
-  const t = now(), wanted = summary.video.findLast(v => v.start <= t)
-  const next = summary.video[summary.video.indexOf(wanted) + 1]
-  if (next && next.start - t < 20 && spare?.getAttribute('src') !== next.src) { spare = video.cloneNode(); spare.hidden = true; spare.preload = 'auto'; spare.src = next.src }
-  if (wanted && wanted !== part) {
-    part = wanted
-    if (spare?.getAttribute('src') === wanted.src) { video.pause(); video.replaceWith(spare); video = spare; spare = null } // phần sau đã tải sẵn: nối không chớp
-    else video.src = wanted.src
+$('film').onclick = () => morph(() => { setFilm(!film); if (film) setWide(true); paintFilm() })
+// e.detail là 0 khi bấm bằng bàn phím: chuyển tiêu điểm theo nút vừa hiện.
+$('watch').onclick = e => { morph(() => { setFilm(true); setWide(true); paintFilm(); if (!e.detail) $('close').focus() }); if (audio.paused) start() }
+$('close').onclick = e => morph(() => { setWide(false); setFilm(false); if (!e.detail) $('watch').focus() })
+let reel = null, opening = null, drawn = -1, cap = matchMedia('(pointer: coarse)').matches ? 1920 : 2560, lag = .03, painted = 0
+const script = src => new Promise((ok, no) => document.head.append(el('script', { src, onload: ok, onerror: no })))
+async function openFilm(track) {
+  if (opening === track.id) return
+  opening = track.id
+  try {
+    if (typeof chieu === 'undefined') await script('film/kit.js')
+    if (!TAP[track.id]) await script(track.film)
+    if (current === track) { chieu(track.id); reel = track.id; drawn = -1 }
+  } catch { /* không tải được phim: khung cảnh vẫn ở đó, tiếng không bị ngắt */ }
+}
+function paintFilm() {
+  if (!film || document.hidden) return
+  if (reel !== current.id) { live.hidden = true; return openFilm(current) }
+  const t = now(), box = live.parentNode, w = Math.min(cap, Math.ceil(Math.max(box.clientWidth, root.classList.contains('wide') && innerHeight > innerWidth ? 0 : box.clientHeight * 16 / 9) * Math.min(devicePixelRatio || 1, 3) / 32) * 32)
+  if (live.width !== w) { live.width = w; live.height = w * 9 / 16; drawn = -1 }
+  if (t !== drawn) {
+    // Máy yếu không kịp vẽ thì giảm độ nét, giữ cho hình chạy đều.
+    const ms = performance.now(); if (ms - painted < 400) lag += ((ms - painted) / 1000 - lag) * .04
+    painted = ms; if (lag > .06 && cap > 640) { cap = Math.max(640, w * .75); lag = .03 }
+    draw(live.getContext('2d'), t); drawn = t
   }
-  const at = wanted ? t - wanted.start : 0
-  // Hết đoạn đã dựng (hoặc video lỗi) thì khung cảnh hiện lại, tiếng không bị ngắt.
-  const covered = Boolean(wanted) && !video.error && !(video.duration && at > video.duration)
-  video.hidden = !covered || !video.videoWidth // đang tải thì vẫn thấy khung cảnh
-  if (!covered) return video.pause()
-  if (video.readyState && !video.seeking && Math.abs(video.currentTime - at) > .3) video.currentTime = at
-  video.playbackRate = audio.playbackRate
-  if (audio.paused !== video.paused) audio.paused ? video.pause() : video.play().catch(() => {})
+  live.hidden = false
 }
-document.addEventListener('visibilitychange', syncFilm)
 
 /* ---------- Hoạt cảnh theo giọng đọc ---------- */
 let voice = 0, inks = null
@@ -343,8 +357,8 @@ function frame(ms) {
   voice += (target - voice) * Math.min(1, dt * (target > voice ? 9 : 3.5))
   if (calm.matches) voice = 0
   drawBreath(calm.matches ? 0 : s)
-  syncFilm()
-  if (video.hidden) scene.frame(calm.matches ? 40 : s, dt, voice, calm.matches)
+  paintFilm()
+  if (live.hidden) scene.frame(calm.matches ? 40 : s, dt, voice, calm.matches)
   if (!root.classList.contains('wide')) drawSteam(calm.matches ? 4 : s)
 }
 

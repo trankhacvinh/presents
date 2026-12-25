@@ -35,6 +35,8 @@
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.200v13.600a.8.8 0 0 0 1.200.7l11-6.800a.8.800 0 0 0 0-1.400l-11-6.800A.8.800 0 0 0 8 5.200z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.500" width="4.200" height="15" rx="1.200"/><rect x="13.800" y="4.500" width="4.200" height="15" rx="1.200"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 6v12L9 12zM6 6h2v12H6z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.500l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6v12l9-6zM16 6h2v12h-2z"/></symbol>
 </svg>
 
@@ -56,10 +58,12 @@
 <section class="stage" aria-label="Khung cửa sổ">
   <div class="window" id="window">
     <canvas id="scene" aria-hidden="true"></canvas>
-    <video id="video" muted playsinline preload="metadata" hidden aria-hidden="true" tabindex="-1"></video>
+    <canvas id="live" hidden aria-hidden="true"></canvas>
     <p class="caption" id="caption" lang="vi"></p>
     <i class="bar across"></i><i class="bar down"></i>
+    <button class="watch" id="watch" hidden><svg aria-hidden="true"><use href="#i-play"/></svg><span>Xem video</span></button>
   </div>
+  <button class="close" id="close" aria-label="Đóng, về giao diện thường"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
   <div class="sill" aria-hidden="true">
     <canvas id="steam" width="220" height="260"></canvas>
     <svg class="thing cup"><use href="#o-00"/></svg>

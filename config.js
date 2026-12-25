@@ -12,56 +12,7 @@ window.PODCAST_CONFIG = {
     "description": "Một bản nghe liền mạch đi qua cả 12 chương: giá trị bản thân, tình yêu lành mạnh, cạm bẫy khi hẹn hò, sống cùng nhau và một cuộc đời có ý nghĩa. Dành cho người muốn nắm ý chính trong một buổi.",
     "audio": "audio/all-web.mp3",
     "duration": 4606,
-    "video": [
-      {
-        "start": 0,
-        "src": "video/phan-1.mp4"
-      },
-      {
-        "start": 150.8,
-        "src": "video/phan-2.mp4"
-      },
-      {
-        "start": 640.1,
-        "src": "video/phan-3.mp4"
-      },
-      {
-        "start": 1370.8,
-        "src": "video/phan-4.mp4"
-      },
-      {
-        "start": 1621.7,
-        "src": "video/phan-5.mp4"
-      },
-      {
-        "start": 2035.1,
-        "src": "video/phan-6.mp4"
-      },
-      {
-        "start": 2303.7,
-        "src": "video/phan-7.mp4"
-      },
-      {
-        "start": 2908.7,
-        "src": "video/phan-8.mp4"
-      },
-      {
-        "start": 3345.4,
-        "src": "video/phan-9.mp4"
-      },
-      {
-        "start": 3586.4,
-        "src": "video/phan-10.mp4"
-      },
-      {
-        "start": 4214.3,
-        "src": "video/phan-11.mp4"
-      },
-      {
-        "start": 4504.1,
-        "src": "video/phan-12.mp4"
-      }
-    ]
+    "film": "film/all.js"
   },
   "settings": {
     "defaultTheme": "auto",
@@ -127,7 +78,8 @@ window.PODCAST_CONFIG = {
           "title": "Trước khi yêu, có vài điều bạn nên biết",
           "description": "Giới thiệu cả 12 chương: giá trị bản thân, tình yêu lành mạnh, cạm bẫy hẹn hò, sống cùng nhau và một cuộc đời có ý nghĩa.",
           "audio": "audio/chuong-00-ep1.mp3",
-          "duration": 1173
+          "duration": 1180,
+          "film": "film/EP00.js"
         }
       ],
       "description": "Một tập tổng hợp độc lập: những điều quan trọng nhất về tình yêu, quyền tự chủ và cách sống.",
@@ -143,35 +95,40 @@ window.PODCAST_CONFIG = {
           "title": "Giá trị bản thân và nỗi sợ mất giá",
           "description": "Ai có quyền định giá chúng ta?",
           "audio": "audio/chuong-01-ep1.mp3",
-          "duration": 1390
+          "duration": 1390,
+          "film": "film/EP01.js"
         },
         {
           "id": "EP02",
           "title": "Bạn đang sống cho mình hay sống trong mắt người khác?",
           "description": "Kỳ vọng xã hội, so sánh và nhu cầu công nhận ảnh hưởng thế nào đến lựa chọn?",
           "audio": "audio/chuong-01-ep2.mp3",
-          "duration": 1494
+          "duration": 1494,
+          "film": "film/EP02.js"
         },
         {
           "id": "EP03",
           "title": "Yêu bản thân thực sự là gì?",
           "description": "Yêu mình khác ích kỷ, nuông chiều và né tránh trách nhiệm ra sao?",
           "audio": "audio/chuong-01-ep3.mp3",
-          "duration": 1301
+          "duration": 1301,
+          "film": "film/EP03.js"
         },
         {
           "id": "EP04",
           "title": "Tại sao chúng ta sợ cô đơn?",
           "description": "Ở một mình khác cô đơn và sợ bị bỏ rơi thế nào?",
           "audio": "audio/chuong-01-ep4.mp3",
-          "duration": 1336
+          "duration": 1336,
+          "film": "film/EP04.js"
         },
         {
           "id": "EP05",
           "title": "Tuổi thơ ảnh hưởng đến cách chúng ta yêu như thế nào?",
           "description": "Trải nghiệm sớm có thể hình thành khuôn mẫu tình cảm ra sao?",
           "audio": "audio/chuong-01-ep5.mp3",
-          "duration": 1424
+          "duration": 1424,
+          "film": "film/EP05.js"
         }
       ],
       "description": "Trở về với chính mình. Hiểu giá trị, nỗi cô đơn và những điều đã định hình cách ta yêu.",
@@ -187,35 +144,40 @@ window.PODCAST_CONFIG = {
           "title": "Tình yêu là gì?",
           "description": "Cảm xúc, thân mật, gắn bó, cam kết và trách nhiệm liên hệ ra sao?",
           "audio": "audio/chuong-02-ep1.mp3",
-          "duration": 1444
+          "duration": 1444,
+          "film": "film/EP06.js"
         },
         {
           "id": "EP07",
           "title": "Yêu nhiều tại sao vẫn thường xuyên chia tay?",
           "description": "Nỗi sợ mất mát, sự phụ thuộc và vòng lặp níu kéo – xa cách",
           "audio": "audio/chuong-02-ep2.mp3",
-          "duration": 1398
+          "duration": 1398,
+          "film": "film/EP07.js"
         },
         {
           "id": "EP08",
           "title": "Bốn kiểu gắn bó trong tình yêu",
           "description": "Xu hướng gắn bó thay đổi thế nào theo người và hoàn cảnh?",
           "audio": "audio/chuong-02-ep3.mp3",
-          "duration": 1503
+          "duration": 1503,
+          "film": "film/EP08.js"
         },
         {
           "id": "EP09",
           "title": "Được cần, được muốn, được yêu và được tôn trọng",
           "description": "Làm sao phân biệt nhu cầu, ham muốn, yêu thương và tôn trọng?",
           "audio": "audio/chuong-02-ep4.mp3",
-          "duration": 1429
+          "duration": 1428,
+          "film": "film/EP09.js"
         },
         {
           "id": "EP10",
           "title": "Yêu nhau nhưng không phù hợp",
           "description": "Khi nào tình cảm không đủ để xây dựng tương lai chung?",
           "audio": "audio/chuong-02-ep5.mp3",
-          "duration": 1397
+          "duration": 1397,
+          "film": "film/EP10.js"
         }
       ],
       "description": "Lắng nghe nhịp đập của tình yêu, hiểu sự gắn bó và điều làm hai người thực sự phù hợp.",
@@ -231,35 +193,40 @@ window.PODCAST_CONFIG = {
           "title": "Một tình yêu lành mạnh có hình dáng như thế nào?",
           "description": "Bảy yếu tố nền tảng thể hiện ra sao trong đời sống?",
           "audio": "audio/chuong-03-ep1.mp3",
-          "duration": 1246
+          "duration": 1246,
+          "film": "film/EP11.js"
         },
         {
           "id": "EP12",
           "title": "Ranh giới cá nhân và sự kiểm soát",
           "description": "Bảo vệ giới hạn khác áp đặt thế nào?",
           "audio": "audio/chuong-03-ep2.mp3",
-          "duration": 1271
+          "duration": 1268,
+          "film": "film/EP12.js"
         },
         {
           "id": "EP13",
           "title": "Ghen tuông, tin tưởng và quyền riêng tư",
           "description": "Làm thế nào xây dựng niềm tin mà không giám sát?",
           "audio": "audio/chuong-03-ep3.mp3",
-          "duration": 1420
+          "duration": 1420,
+          "film": "film/EP13.js"
         },
         {
           "id": "EP14",
           "title": "Trách nhiệm cảm xúc trong tình yêu",
           "description": "Tự điều chỉnh cảm xúc và đón nhận sự hỗ trợ ra sao?",
           "audio": "audio/chuong-03-ep4.mp3",
-          "duration": 1380
+          "duration": 1380,
+          "film": "film/EP14.js"
         },
         {
           "id": "EP15",
           "title": "Nghệ thuật cãi nhau, xin lỗi và làm hòa",
           "description": "Cách giải quyết bất đồng, nhận lỗi và sửa chữa",
           "audio": "audio/chuong-03-ep5.mp3",
-          "duration": 1329
+          "duration": 1329,
+          "film": "film/EP15.js"
         }
       ],
       "description": "Từ nhận thức đến hành động: lắng nghe, tôn trọng, thiết lập ranh giới và cùng sửa chữa.",
@@ -275,35 +242,40 @@ window.PODCAST_CONFIG = {
           "title": "Khi tình yêu không còn là nơi an toàn",
           "description": "Nhận diện bạo lực, đe dọa, kiểm soát và tìm hỗ trợ",
           "audio": "audio/chuong-04-ep1.mp3",
-          "duration": 1188
+          "duration": 1188,
+          "film": "film/EP16.js"
         },
         {
           "id": "EP17",
           "title": "Thao túng tâm lý và những lời nói nhân danh tình yêu",
           "description": "Phân biệt khuôn mẫu thao túng với bất đồng thông thường",
           "audio": "audio/chuong-04-ep2.mp3",
-          "duration": 1128
+          "duration": 1131,
+          "film": "film/EP17.js"
         },
         {
           "id": "EP18",
           "title": "Tình dục, tình yêu và quyền tự chủ cơ thể",
           "description": "Đồng thuận, sức khỏe, ham muốn, giới hạn, trách nhiệm",
           "audio": "audio/chuong-04-ep3.mp3",
-          "duration": 1259
+          "duration": 1259,
+          "film": "film/EP18.js"
         },
         {
           "id": "EP19",
           "title": "Quá khứ tình dục có làm một người mất giá?",
           "description": "Trinh tiết, định kiến giới, xấu hổ và quyền lựa chọn",
           "audio": "audio/chuong-04-ep4.mp3",
-          "duration": 1260
+          "duration": 1260,
+          "film": "film/EP19.js"
         },
         {
           "id": "EP20",
           "title": "Tiền bạc, sự hy sinh và quyền lực trong tình yêu",
           "description": "Tự chủ tài chính, lợi dụng, kỳ vọng, chia sẻ trách nhiệm",
           "audio": "audio/chuong-04-ep5.mp3",
-          "duration": 1325
+          "duration": 1325,
+          "film": "film/EP20.js"
         }
       ],
       "description": "Một không gian để hiểu sự an toàn, quyền tự chủ, thân mật và những giới hạn cần được bảo vệ.",
@@ -319,35 +291,40 @@ window.PODCAST_CONFIG = {
           "title": "Yêu con người thật hay yêu tiềm năng của họ?",
           "description": "Vì sao hy vọng thay đổi đối phương có thể khiến ta mắc kẹt?",
           "audio": "audio/chuong-05-ep1.mp3",
-          "duration": 1334
+          "duration": 1334,
+          "film": "film/EP21.js"
         },
         {
           "id": "EP22",
           "title": "Tình yêu vô điều kiện có thực sự tồn tại?",
           "description": "Yêu thương khác chấp nhận mọi hành vi như thế nào?",
           "audio": "audio/chuong-05-ep2.mp3",
-          "duration": 1309
+          "duration": 1308,
+          "film": "film/EP22.js"
         },
         {
           "id": "EP23",
           "title": "Lựa chọn người yêu và lựa chọn bạn đời",
           "description": "Hấp dẫn khác tương thích và khả năng xây dựng gia đình",
           "audio": "audio/chuong-05-ep3.mp3",
-          "duration": 1343
+          "duration": 1343,
+          "film": "film/EP23.js"
         },
         {
           "id": "EP24",
           "title": "Những điều cần nói với nhau trước khi kết hôn",
           "description": "Tiền bạc, tình dục, con cái, sự nghiệp, gia đình, trách nhiệm",
           "audio": "audio/chuong-05-ep4.mp3",
-          "duration": 1351
+          "duration": 1351,
+          "film": "film/EP24.js"
         },
         {
           "id": "EP25",
           "title": "Chung thủy, phản bội và cơ hội thứ hai",
           "description": "Điều kiện cân nhắc sửa chữa niềm tin và quyền rời đi",
           "audio": "audio/chuong-05-ep5.mp3",
-          "duration": 1348
+          "duration": 1352,
+          "film": "film/EP25.js"
         }
       ],
       "description": "Nhìn xa hơn những rung động để lựa chọn một người có thể cùng mình đi qua đời sống thường ngày.",
@@ -363,35 +340,40 @@ window.PODCAST_CONFIG = {
           "title": "Tại sao biết người ấy không tốt mà vẫn không thể rời đi?",
           "description": "Gắn bó, hy vọng, rào cản thực tế và phụ thuộc",
           "audio": "audio/chuong-06-ep1.mp3",
-          "duration": 1102
+          "duration": 1102,
+          "film": "film/EP26.js"
         },
         {
           "id": "EP27",
           "title": "Chi phí chìm trong tình yêu",
           "description": "Quá khứ đã đầu tư ảnh hưởng quyết định tương lai ra sao?",
           "audio": "audio/chuong-06-ep2.mp3",
-          "duration": 1068
+          "duration": 1068,
+          "film": "film/EP27.js"
         },
         {
           "id": "EP28",
           "title": "Khi nào nên cố gắng, khi nào nên dừng lại?",
           "description": "Khó khăn có thể sửa chữa và giới hạn cần bảo vệ",
           "audio": "audio/chuong-06-ep3.mp3",
-          "duration": 970
+          "duration": 970,
+          "film": "film/EP28.js"
         },
         {
           "id": "EP29",
           "title": "Chữa lành sau chia tay",
           "description": "Đối diện mất mát và xây dựng lại bản sắc cá nhân",
           "audio": "audio/chuong-06-ep4.mp3",
-          "duration": 1195
+          "duration": 1195,
+          "film": "film/EP29.js"
         },
         {
           "id": "EP30",
           "title": "Yêu hết lòng nhưng đừng đánh mất chính mình",
           "description": "Tổng kết phẩm giá, tự chủ, tình yêu và cách sống",
           "audio": "audio/chuong-06-ep5.mp3",
-          "duration": 1001
+          "duration": 1001,
+          "film": "film/EP30.js"
         }
       ],
       "description": "Học cách buông bỏ, phục hồi và bước tiếp với một trái tim trưởng thành hơn.",
@@ -407,35 +389,40 @@ window.PODCAST_CONFIG = {
           "title": "Khi tình yêu trở thành một cuộc chinh phục",
           "description": "Phân biệt tâm lý chinh phục, nhu cầu được công nhận và mong muốn đồng hành thực sự.",
           "audio": "audio/chuong-07-ep1.mp3",
-          "duration": 1055
+          "duration": 1055,
+          "film": "film/EP31.js"
         },
         {
           "id": "EP32",
           "title": "Khi sự ngọt ngào trở thành cái bẫy",
           "description": "Nhận diện love bombing, lời hứa tương lai thiếu nhất quán và áp lực tiến triển quá nhanh.",
           "audio": "audio/chuong-07-ep2.mp3",
-          "duration": 982
+          "duration": 980,
+          "film": "film/EP32.js"
         },
         {
           "id": "EP33",
           "title": "Vì sao càng bị lạnh nhạt, chúng ta càng muốn được yêu?",
           "description": "Hiểu sự quan tâm thất thường, cảm giác chờ đợi và vì sao khó dứt bỏ một mối quan hệ mập mờ.",
           "audio": "audio/chuong-07-ep3.mp3",
-          "duration": 1041
+          "duration": 1041,
+          "film": "film/EP33.js"
         },
         {
           "id": "EP34",
           "title": "Bạn đang được yêu hay đang bị lợi dụng?",
           "description": "Nhận diện sự lợi dụng tình dục, tiền bạc, công sức, quyền lực và lừa đảo tình cảm.",
           "audio": "audio/chuong-07-ep4.mp3",
-          "duration": 896
+          "duration": 884,
+          "film": "film/EP34.js"
         },
         {
           "id": "EP35",
           "title": "Yêu tỉnh táo mà không trở thành người đa nghi",
           "description": "Hẹn hò an toàn, giữ sự độc lập, xác minh thông tin và xây dựng lòng tin không cần đa nghi.",
           "audio": "audio/chuong-07-ep5.mp3",
-          "duration": 1029
+          "duration": 1029,
+          "film": "film/EP35.js"
         }
       ],
       "description": "Nhận diện tâm lý chinh phục, lời hứa thiếu nhất quán, sự lợi dụng và cách hẹn hò tỉnh táo.",
@@ -451,35 +438,40 @@ window.PODCAST_CONFIG = {
           "title": "Anh yêu em hay anh chỉ muốn có được em?",
           "description": "Phân biệt ham muốn và tình yêu; quan sát sự quan tâm trước và sau khi thân mật.",
           "audio": "audio/chuong-08-ep1.mp3",
-          "duration": 1199
+          "duration": 1199,
+          "film": "film/EP36.js"
         },
         {
           "id": "EP37",
           "title": "Nếu yêu anh, tại sao em lại từ chối?",
           "description": "Khi người yêu thất vọng vì bị từ chối: quyền tự quyết, áp lực tình dục và cảm giác mắc nợ.",
           "audio": "audio/chuong-08-ep2.mp3",
-          "duration": 1173
+          "duration": 1173,
+          "film": "film/EP37.js"
         },
         {
           "id": "EP38",
           "title": "Khi em đồng ý nhưng trong lòng lại không muốn",
           "description": "Hiểu sự đồng ý miễn cưỡng, nỗi sợ làm người khác buồn, phản ứng đông cứng và cách tìm hỗ trợ.",
           "audio": "audio/chuong-08-ep3.mp3",
-          "duration": 1106
+          "duration": 1106,
+          "film": "film/EP38.js"
         },
         {
           "id": "EP39",
           "title": "Cơ thể của em, tương lai của em",
           "description": "Sức khỏe tình dục, tránh thai, quyền tự chủ sinh sản, quyền riêng tư và hỗ trợ y tế.",
           "audio": "audio/chuong-08-ep4.mp3",
-          "duration": 817
+          "duration": 817,
+          "film": "film/EP39.js"
         },
         {
           "id": "EP40",
           "title": "Đã trao đi sự thân mật, em có còn quyền rời đi?",
           "description": "Quyền rời đi, vượt qua định kiến về quá khứ tình dục và bắt đầu lại không xấu hổ.",
           "audio": "audio/chuong-08-ep5.mp3",
-          "duration": 952
+          "duration": 942,
+          "film": "film/EP40.js"
         }
       ],
       "description": "Ưu tiên trải nghiệm nữ giới: ham muốn, đồng thuận, áp lực tình dục, sức khỏe và quyền bắt đầu lại.",
@@ -495,35 +487,40 @@ window.PODCAST_CONFIG = {
           "title": "Friendzone, situationship và những mối quan hệ không tên",
           "description": "Hiểu friendzone, situationship, sự mập mờ và cách nói rõ mong muốn về cam kết.",
           "audio": "audio/chuong-09-ep1.mp3",
-          "duration": 879
+          "duration": 879,
+          "film": "film/EP41.js"
         },
         {
           "id": "EP42",
           "title": "Tại sao có người luôn muốn có nhiều phương án tình cảm?",
           "description": "Phương án tình cảm dự phòng, sự cạnh tranh và thỏa thuận về tính độc quyền.",
           "audio": "audio/chuong-09-ep2.mp3",
-          "duration": 700
+          "duration": 700,
+          "film": "film/EP42.js"
         },
         {
           "id": "EP43",
           "title": "Sự hấp dẫn của trai hư, gái hư và những người khó nắm bắt",
           "description": "Vì sao sự tự tin, cá tính và khó nắm bắt hấp dẫn; phân biệt sức hút với sự an toàn.",
           "audio": "audio/chuong-09-ep3.mp3",
-          "duration": 747
+          "duration": 747,
+          "film": "film/EP43.js"
         },
         {
           "id": "EP44",
           "title": "Nhan sắc, tiền bạc, địa vị và thị trường hẹn hò",
           "description": "Nhan sắc, tiền bạc, địa vị, áp lực tuổi tác và sự khác biệt giữa hấp dẫn với phẩm giá.",
           "audio": "audio/chuong-09-ep4.mp3",
-          "duration": 742
+          "duration": 742,
+          "film": "film/EP44.js"
         },
         {
           "id": "EP45",
           "title": "Là đàn ông, là phụ nữ, hay trước hết là một con người?",
           "description": "Định kiến giới, tình yêu tích cực và cách người thân lắng nghe mà không kiểm soát.",
           "audio": "audio/chuong-09-ep5.mp3",
-          "duration": 1020
+          "duration": 1020,
+          "film": "film/EP45.js"
         }
       ],
       "description": "Hiểu những mối quan hệ không tên, lựa chọn hẹn hò, sức hấp dẫn và định kiến giới.",
@@ -541,42 +538,48 @@ window.PODCAST_CONFIG = {
           "title": "Tình yêu thay đổi như thế nào theo thời gian?",
           "description": "Từ mới lạ, nồng nhiệt đến đồng hành: tình yêu đổi khác và cách khám phá lại nhau.",
           "audio": "audio/chuong-10-ep1.mp3",
-          "duration": 867
+          "duration": 866,
+          "film": "film/EP46.js"
         },
         {
           "id": "EP47",
           "title": "Học cách bắt đầu một tình yêu",
           "description": "Chủ động, biết từ chối, hẹn hò an toàn và giữ kỳ vọng vừa phải khi bắt đầu.",
           "audio": "audio/chuong-10-ep2.mp3",
-          "duration": 809
+          "duration": 809,
+          "film": "film/EP47.js"
         },
         {
           "id": "EP48",
           "title": "Nói sao để người mình yêu hiểu, nghe sao để người mình yêu muốn nói",
           "description": "Lắng nghe, đồng cảm và nói ra nhu cầu của mình mà không biến thành trách móc.",
           "audio": "audio/chuong-10-ep3.mp3",
-          "duration": 858
+          "duration": 858,
+          "film": "film/EP48.js"
         },
         {
           "id": "EP49",
           "title": "Hạnh phúc được xây dựng từ những điều nhỏ bé",
           "description": "Chia sẻ niềm vui, biết ơn, thói quen chung và những lãng mạn nhỏ mỗi ngày.",
           "audio": "audio/chuong-10-ep4.mp3",
-          "duration": 836
+          "duration": 836,
+          "film": "film/EP49.js"
         },
         {
           "id": "EP50",
           "title": "Tình dục, sự thân mật và kết nối trong tình yêu lâu dài",
           "description": "Ham muốn khác nhau, sự thân mật, sức khỏe và đồng thuận trong một mối quan hệ dài lâu.",
           "audio": "audio/chuong-10-ep5.mp3",
-          "duration": 695
+          "duration": 696,
+          "film": "film/EP50.js"
         },
         {
           "id": "EP51",
           "title": "Khi hai người vẫn yêu nhưng đang dần xa nhau",
           "description": "Khi khoảng cách lớn dần: nhận ra, kết nối lại và chia lại gánh nặng cho công bằng.",
           "audio": "audio/chuong-10-ep6.mp3",
-          "duration": 742
+          "duration": 742,
+          "film": "film/EP51.js"
         }
       ]
     },
@@ -592,42 +595,48 @@ window.PODCAST_CONFIG = {
           "title": "Hôn nhân bắt đầu khi đám cưới kết thúc",
           "description": "Tổ chức đời sống chung, những việc nhìn thấy và không nhìn thấy, và thời gian cho riêng mình.",
           "audio": "audio/chuong-11-ep1.mp3",
-          "duration": 669
+          "duration": 669,
+          "film": "film/EP52.js"
         },
         {
           "id": "EP53",
           "title": "Khi tình yêu đối diện với cơm áo gạo tiền",
           "description": "Hợp tác tài chính, ngân sách chung và giữ quyền tự chủ của mỗi người.",
           "audio": "audio/chuong-11-ep2.mp3",
-          "duration": 649
+          "duration": 649,
+          "film": "film/EP53.js"
         },
         {
           "id": "EP54",
           "title": "Gia đình hai bên và nghệ thuật giữ gìn hạnh phúc",
           "description": "Gia đình hai bên, ranh giới giữa các thế hệ, báo hiếu và chuyện sống chung.",
           "audio": "audio/chuong-11-ep3.mp3",
-          "duration": 669
+          "duration": 669,
+          "film": "film/EP54.js"
         },
         {
           "id": "EP55",
           "title": "Khi tình yêu có thêm một đứa trẻ",
           "description": "Quyết định có con, gánh nặng chăm sóc, sức khỏe sau sinh và cách cùng nuôi dạy.",
           "audio": "audio/chuong-11-ep4.mp3",
-          "duration": 651
+          "duration": 651,
+          "film": "film/EP55.js"
         },
         {
           "id": "EP56",
           "title": "Khi cuộc đời không diễn ra như hai người từng mong muốn",
           "description": "Khi nghịch cảnh đến: nâng đỡ nhau, biết giới hạn của việc chăm sóc và giữ an toàn.",
           "audio": "audio/chuong-11-ep5.mp3",
-          "duration": 662
+          "duration": 662,
+          "film": "film/EP56.js"
         },
         {
           "id": "EP57",
           "title": "Khi hai người yêu nhau nhưng phải sống xa nhau",
           "description": "Yêu xa: cách liên lạc, quyền riêng tư, ngày đoàn tụ và những thay đổi trên đường.",
           "audio": "audio/chuong-11-ep6.mp3",
-          "duration": 705
+          "duration": 705,
+          "film": "film/EP57.js"
         }
       ]
     },
@@ -643,35 +652,40 @@ window.PODCAST_CONFIG = {
           "title": "Không phải mọi hạnh phúc đều bắt đầu từ tình yêu đôi lứa",
           "description": "Xây một cuộc sống độc thân đầy đủ, có kết nối và có quyền tự chủ.",
           "audio": "audio/chuong-12-ep1.mp3",
-          "duration": 691
+          "duration": 691,
+          "film": "film/EP58.js"
         },
         {
           "id": "EP59",
           "title": "Cha mẹ, gia đình, bạn bè và những tình yêu không hoàn hảo",
           "description": "Tình thân, tình bạn, những kỳ vọng, giới hạn và sự tha thứ.",
           "audio": "audio/chuong-12-ep2.mp3",
-          "duration": 650
+          "duration": 650,
+          "film": "film/EP59.js"
         },
         {
           "id": "EP60",
           "title": "Ước mơ, sự nghiệp và một cuộc đời của riêng mình",
           "description": "Bản sắc, giá trị, sự nghiệp, thất bại và những lựa chọn thực tế.",
           "audio": "audio/chuong-12-ep3.mp3",
-          "duration": 605
+          "duration": 605,
+          "film": "film/EP60.js"
         },
         {
           "id": "EP61",
           "title": "Học cách đối diện với những điều không thể thay đổi",
           "description": "Chấp nhận, tiếc nuối, mất mát và biết điều gì nằm trong tầm tay mình.",
           "audio": "audio/chuong-12-ep4.mp3",
-          "duration": 762
+          "duration": 762,
+          "film": "film/EP61.js"
         },
         {
           "id": "EP62",
           "title": "Một cuộc đời đáng sống là cuộc đời như thế nào?",
           "description": "Khép lại hành trình: tình yêu, đời sống và điều làm một cuộc đời đáng sống.",
           "audio": "audio/chuong-12-ep5.mp3",
-          "duration": 737
+          "duration": 745,
+          "film": "film/EP62.js"
         }
       ]
     }
