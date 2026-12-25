@@ -209,7 +209,7 @@ function limb(c, a, b, l1, l2, bend, w, col, colEnd = col, out = 0) {
   const k = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)) * (bend ?? 1)
   const el = q => [a[0] + Math.cos(th + q) * l1, a[1] + Math.sin(th + q) * l1], score = p => p[1] + p[0] * out * .5
   const e = !out ? el(k) : score(el(k)) > score(el(-k)) ? el(k) : el(-k), h = [a[0] + Math.cos(th) * d, a[1] + Math.sin(th) * d]
-  line(c, [a, e, h], col, w)
+  line(c, [a, e], col, w * 1.07); line(c, [e, h], col, w * .86)
   if (colEnd !== col) line(c, [[mix(e[0], h[0], .55), mix(e[1], h[1], .55)], h], colEnd, w * .8)
   return h
 }
@@ -220,7 +220,7 @@ function face(c, o, t) {
   const eyes = auto && (o.eyes ?? 'open') === 'open' ? 'closed' : o.eyes ?? 'open'
   for (const s of [-1, 1]) {
     const ex = dx + s * 17 * (1 - Math.abs(f) * .12)
-    if (eyes === 'open') { ell(c, ex + gx, 3 + gy, 4.6, 6.4, dark); ell(c, ex + gx + 1.4, .6 + gy, 1.5, 1.8, '#fff') }
+    if (eyes === 'open') { ell(c, ex + gx, 3 + gy, 5.2, 7.2, dark); ell(c, ex + gx + 1.7, .2 + gy, 1.9, 2.3, '#fff'); ell(c, ex + gx - 1.6, 5.4 + gy, 1, 1.1, 'rgba(255,255,255,.55)') }
     if (eyes === 'happy') path(c, `M${ex - 7} 5q7 -9 14 0`, null, dark, 3.2)
     if (eyes === 'closed') path(c, `M${ex - 7} 3q7 6 14 0`, null, dark, 3)
     line(c, [[ex - 6, -13 + b * s * 3], [ex + 6, -13 - b * s * 3]], o.hairCol ?? C.hair, 3)
@@ -254,6 +254,7 @@ function head(c, o, t, back = false) {
   path(c, 'M-43 -8C-43 -56 43 -56 43 -8C43 28 24 48 0 48C-24 48 -43 28 -43 -8z', skin)
   if (h === 'short') path(c, `M-47 ${2} C-56 -52 -26 -72 4 -66 C40 -70 58 -40 47 2 C42 -10 40 -20 ${34 + d} -26 C${16 + d} -16 ${-6 + d} -34 ${-24 + d} -24 C-36 -20 -42 -10 -47 2z`, k)
   else if (h !== 'bald') path(c, `M-49 6 C-57 -74 57 -74 49 6 C46 -10 ${40 + d} -24 ${24 + d} -30 C${8 + d} -14 ${-18 + d} -16 ${-30 + d} -20 C-40 -14 -46 -4 -48 6z`, k)
+  const hy = h === 'short' ? 0 : 13; if (h !== 'bald' && !o.band) alpha(c, .2, () => path(c, `M${-28 + d * .6} ${hy - 40}C${-18 + d * .6} ${hy - 52} ${0 + d * .6} ${hy - 57} ${14 + d * .6} ${hy - 55}`, null, '#ffe9d0', 7))
   if (o.band) path(c, `M-47 -14C-42 -58 42 -58 47 -14`, null, o.band, 7)
   if (o.rear) { if (h === 'bob') path(c, 'M-52 -8C-58 -62 58 -62 52 -8C60 26 54 46 40 48L-40 48C-54 46 -60 26 -52 -8z', k); else { ell(c, 0, -10, 49, 48, k); path(c, 'M-34 20Q0 52 34 20z', k) } return }
   face(c, o, t)
@@ -265,19 +266,20 @@ function person(c, o, t) {
   at(c, x, y, Array.isArray(s) ? s : [s * (o.flip ? -1 : 1), s], () => {
     const feet = o.feet ?? [[-20, 0], [20, 0]]
     if (!sit) feet.forEach((f, i) => {
-      const e = limb(c, [i ? 17 : -17, hipY - 4], [f[0], f[1] - 12], 82, 84, (o.knee ?? -1) * Math.sign(o.turn || .001), 29, o.legs ?? (o.dress ? skin : bot))
+      const e = limb(c, [i ? 17 : -17, hipY - 4], [f[0], f[1] - 12], o.feet ? 80 : 78.3, o.feet ? 80.5 : 78.3, (o.knee ?? -1) * Math.sign(o.turn || .001), 29, o.legs ?? (o.dress ? skin : bot))
       const k = o.turn ? Math.sign(o.turn) : 0
-      ell(c, e[0] + k * 9 + (k ? 0 : (i ? 5 : -5)), e[1] + 6, 23, 11, o.shoes ?? '#5a3a30')
+      at(c, e[0] + k * 9 + (k ? 0 : (i ? 5 : -5)), e[1] + 6, [k < 0 ? -1 : 1, 1], () => path(c, 'M-21 9C-23 -6 -12 -15 0 -13C10 -8 25 -6 26 5Q26 10 20 10H-16Q-20 10 -21 9z', o.shoes ?? '#5a3a30'))
     })
     c.save(); c.translate(0, hipY); c.rotate(lean); c.translate(0, -hipY)
     const hands = o.hands ?? [[-60, 150], [60, 150]], sh = [[-41, shY + 16], [41, shY + 16]]
-    const arm = i => { const h = limb(c, sh[i], [hands[i][0], shY + hands[i][1]], o.reach ?? 72, o.reach ?? 72, o.elbow?.[i], 25, i ^ (o.near ?? 1) ? tint(top, '#2a2020', .13) : top, undefined, o.elbow ? 0 : i ? 1 : -1); ell(c, h[0], h[1], 13.5, 13.5, skin); return h }
+    const arm = i => { const hd = Math.hypot(hands[i][0] - sh[i][0], hands[i][1] - 16), rc = o.reach ?? (hd > 128 && !o.elbow ? hd / 2 + 1 : 72), h = limb(c, sh[i], [hands[i][0], shY + hands[i][1]], rc, rc, o.elbow?.[i], 25, i ^ (o.near ?? 1) ? tint(top, '#2a2020', .13) : top, undefined, o.elbow ? 0 : i ? 1 : -1); ell(c, h[0], h[1], 13.5, 13.5, skin); return h }
     if (o.hair === 'long') at(c, 0, shY - 56, big, () => head(c, o, t, true), tilt)
     const far = (o.near ?? 1) ? 0 : 1
     if (!o.front) arm(far)
     if (o.dress) path(c, `M-34 ${hipY - 20}Q0 ${hipY - 34} 34 ${hipY - 20}L${o.dress} ${hipY + (o.hem ?? 88)}Q0 ${hipY + (o.hem ?? 88) + 14} ${-o.dress} ${hipY + (o.hem ?? 88)}z`, bot)
     path(c, `M-26 ${shY - 6}C-52 ${shY - 2} -56 ${shY + 16} -52 ${shY + 40}C-46 ${hipY - 60} -40 ${hipY - 30} -42 ${hipY + 6}Q0 ${hipY + 18} 42 ${hipY + 6}C40 ${hipY - 30} 46 ${hipY - 60} 52 ${shY + 40}C56 ${shY + 16} 52 ${shY - 2} 26 ${shY - 6}z`, top)
     alpha(c, .13, () => path(c, `M52 ${shY + 34}C46 ${hipY - 60} 40 ${hipY - 30} 42 ${hipY + 6}Q26 ${hipY + 14} 14 ${hipY + 13}C30 ${hipY - 40} 28 ${shY + 60} 52 ${shY + 34}z`, '#1c1012'))
+    alpha(c, .16, () => path(c, `M-26 ${shY - 6}C-52 ${shY - 2} -56 ${shY + 16} -52 ${shY + 40}C-46 ${hipY - 60} -40 ${hipY - 30} -42 ${hipY + 6}L-30 ${hipY + 10}C-28 ${hipY - 50} -38 ${shY + 40} -10 ${shY}z`, '#fff6dc'))
     if (o.chest) o.chest(c, shY, hipY)
     at(c, 0, shY - 56, big, () => { c.translate(0, big > 1 ? 6 : 0); head(c, o, t) }, tilt)
     path(c, `M-20 ${shY - 8}Q0 ${shY + 8} 20 ${shY - 8}L24 ${shY + 1}Q0 ${shY + 20} -24 ${shY + 1}z`, o.collar ?? tint(top, '#ffffff', .22))
@@ -387,8 +389,12 @@ function tree(c, x, y, s, t, col, seed = 0) {
 }
 const grain = (() => { const g = document.createElement('canvas'); g.width = g.height = 256; const x = g.getContext('2d'), d = x.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = 128 + (rnd(i * .731) - .5) * 70; d.data.set([v, v, v, 255], i * 4) } x.putImageData(d, 0, 0); return g })()
 function paper(c) { // giấy tĩnh: có chất tay mà không làm nặng file
-  c.save(); c.globalCompositeOperation = 'soft-light'; c.globalAlpha = .2; c.fillStyle = c.createPattern(grain, 'repeat'); c.fillRect(0, 0, W, H); c.restore()
-  const g = c.createRadialGradient(W / 2, H * .46, H * .55, W / 2, H * .5, W * .68); g.addColorStop(0, 'rgba(10,8,12,0)'); g.addColorStop(1, 'rgba(10,8,12,.26)'); c.fillStyle = g; c.fillRect(0, 0, W, H)
+  c.save(); c.globalCompositeOperation = 'soft-light'; c.globalAlpha = .1; c.fillStyle = c.createPattern(grain, 'repeat'); c.fillRect(0, 0, W, H); c.restore()
+  // thu nhỏ hai bậc rồi phóng lại là một lớp nhòe rẻ (Safari không có ctx.filter)
+  const [b1, b2] = paper.b ??= [[240, 135], [60, 34]].map(([w, h]) => { const q = document.createElement('canvas'); q.width = w; q.height = h; return q.getContext('2d') })
+  b1.drawImage(c.canvas, 0, 0, 240, 135); b2.drawImage(b1.canvas, 0, 0, 60, 34); b1.drawImage(b2.canvas, 0, 0, 240, 135)
+  c.save(); c.imageSmoothingQuality = 'high'; c.globalCompositeOperation = 'soft-light'; c.globalAlpha = .28; c.drawImage(b1.canvas, 0, 0, W, H); c.globalCompositeOperation = 'screen'; c.globalAlpha = .05; c.drawImage(b1.canvas, 0, 0, W, H); c.restore()
+  const g = c.createRadialGradient(W / 2, H * .46, H * .62, W / 2, H * .5, W * .7); g.addColorStop(0, 'rgba(10,8,12,0)'); g.addColorStop(1, 'rgba(10,8,12,.17)'); c.fillStyle = g; c.fillRect(0, 0, W, H)
 }
 
 /* Các cảnh cho 0:00–2:30 của bản một mạch. Mỗi hàm nhận (c, t) với t là giây trong audio. */
@@ -823,7 +829,7 @@ function star(c, x, y, r, col) { c.beginPath(); for (let i = 0; i < 10; i++) { c
 
 /* Bối cảnh. Mỗi bối cảnh: (c, t, d) với d là trọng số [sáng, trưa, chiều, đêm]. Sàn cho người đứng ở khoảng y = 965. */
 const DAYS = { m: DAY.morning, n: DAY.noon, e: DAY.evening, k: DAY.night, mn: blend('morning', 'noon', .5), ne: blend('noon', 'evening', .5), ek: blend('evening', 'night', .5) }
-const VOID = { teal: ['#4a727c', '#223d46'], sand: ['#efdfbd', '#d2b88b'], rose: ['#eccab7', '#c78e7b'], dusk: ['#8a544b', '#452923'], green: ['#a9ccb0', '#5f9377'], night: ['#254751', '#13242a'], sky: ['#cbe4e5', '#8bb9c2'], cream: ['#f8f1df', '#dfcfab'], clay: ['#d98d68', '#8f4d35'] }
+const beam = (c, x, y, w, h, t, d) => { const a = d[0] * .2 + d[1] * .17 + d[2] * .26; if (a < .03) return; const col = byDay(d, '#fff3c9', '#ffffff', '#ffb870', '#9cc4c6'); alpha(c, a, () => { const g = c.createLinearGradient(x, y, x + w * .9, H), k = hex(col); g.addColorStop(0, `rgba(${k},.75)`); g.addColorStop(1, `rgba(${k},0)`); path(c, `M${x + 20} ${y + h * .3}L${x + w - 10} ${y + h * .12}L${x + w * 2.3} ${H}H${x + w * .8}z`, g) }); for (let i = 0; i < 16; i++) { const u = (rnd(i + 8) + t * .012 * (1 + rnd(i))) % 1; alpha(c, a * 2.4 * Math.sin(u * Math.PI), () => ell(c, x + w * (.3 + rnd(i + 31) * 1.3) + Math.sin(t * .4 + i) * 20, mix(H * .86, y + h * .3, u), 3, 3, col)) } }
 function shell(c, d, wall, low, floor, y = 830) { // tường + sàn gỗ
   const w = byDay(d, ...wall), l = byDay(d, ...low), f = byDay(d, ...floor)
   c.fillStyle = vgrad(c, 0, y, w, tint(w, l, .8)); c.fillRect(0, 0, W, H)
@@ -842,7 +848,7 @@ const SET = {
   wide: (c, t, d) => room(c, t, d, { wx: 480, ww: 960, wy: 60, wh: 550 }),
   den(c, t, d) {
     shell(c, d, ['#e6d6bd', '#e9dcc4', '#7a4a3c', '#22393f'], ['#d8c3a3', '#dcc9a8', '#58322b', '#172b31'], FLOOR)
-    windowArch(c, 170, 130, 420, 440, t, d, .9); rect(c, 130, 570, 500, 20, byDay(d, '#f4f1e4', '#f7f7f1', '#7a4530', '#2b444a'), 4)
+    windowArch(c, 170, 130, 420, 440, t, d, .9); beam(c, 170, 130, 420, 440, t, d); rect(c, 130, 570, 500, 20, byDay(d, '#f4f1e4', '#f7f7f1', '#7a4530', '#2b444a'), 4)
     frame(c, 960, 250, 1.25, d, 'hill', t); frame(c, 1170, 220, .9, d, 'leaf', t); frame(c, 1180, 350, .7, d, 'sun', t)
     plant(c, 150, 846, 1.5, d, t)
     line(c, [[1700, 840], [1700, 380]], byDay(d, '#6b5a4a', '#6b5a4a', '#3a211b', '#101e21'), 10); path(c, 'M1610 400L1650 280H1750L1790 400z', '#f0d9a6'); lampGlow(c, 1700, 420, 620, d, .7); ell(c, 1700, 846, 62, 12, '#4b3a30')
@@ -883,7 +889,7 @@ const SET = {
   },
   clinic(c, t, d) {
     shell(c, d, ['#dcebe4', '#e2f0ec', '#8a6a5e', '#27454a'], ['#c8ddd4', '#cfe4de', '#6b4b43', '#1c343a'], ['#b5c1b8', '#bcc9c0', '#6d5048', '#2c4144'])
-    windowArch(c, 180, 110, 420, 400, t, d, .8); rect(c, 760, 150, 230, 320, C.white, 8); for (let i = 0; i < 5; i++) for (let j = 0; j <= i; j++) rect(c, 875 - i * 18 + j * 36 - 11 + i * 1.5, 185 + i * 54, 24 - i * 4, 24 - i * 4, '#53686a', 3)
+    windowArch(c, 180, 110, 420, 400, t, d, .8); beam(c, 180, 110, 420, 400, t, d); rect(c, 760, 150, 230, 320, C.white, 8); for (let i = 0; i < 5; i++) for (let j = 0; j <= i; j++) rect(c, 875 - i * 18 + j * 36 - 11 + i * 1.5, 185 + i * 54, 24 - i * 4, 24 - i * 4, '#53686a', 3)
     rect(c, 1130, 180, 250, 260, '#cfe3e6', 8); at(c, 1255, 310, 1.6, () => ICON.heart(c, t)); rect(c, 1500, 330, 300, 500, C.white, 10); rect(c, 1518, 350, 264, 150, '#dbeaea', 5); for (const i of [0, 1, 2]) at(c, 1570 + i * 80, 440, .7, () => ICON[['tube', 'pills', 'medic'][i]](c, t)); for (const y of [540, 630, 720]) { rect(c, 1518, y - 20, 264, 74, '#eef4ef', 5); rect(c, 1630, y + 10, 44, 9, '#9fb4b4', 4) } plant(c, 1420, 846, 1.1, d, t)
   },
   street: (c, t, d) => street(c, t, 340, d), walk: (c, t, d, s) => street(c, t, (t - s.a) * 105 + s.a % 900, d),
@@ -934,10 +940,42 @@ const SET = {
     for (let i = 0; i < 6; i++) { const y = 600 + i * 78, k = tint(byDay(d, '#5fa3ae', '#4f9db4', '#6b4a60', '#1d3f4a'), '#0f2a35', i * .11); c.beginPath(); c.moveTo(-20, H + 20); for (let x = -20; x <= W + 40; x += 24) c.lineTo(x, y + Math.sin(x * .008 + t * (.7 + i * .1) + i * 1.7) * (8 + i * 3)); c.lineTo(W + 40, H + 20); c.closePath(); fill(c, k) }
   },
 }
-for (const [k, [a, b]] of Object.entries(VOID)) SET[k] = (c, t) => {
-  c.fillStyle = vgrad(c, 0, H, a, b); c.fillRect(0, 0, W, H); glow(c, 960, 430, 900, tint(a, '#ffffff', .5), .45)
-  for (let i = 0; i < 9; i++) alpha(c, .1, () => { const x = ((rnd(i + 3) * 2100 + t * (5 + i)) % 2200) - 140, y = 90 + rnd(i + 30) * 620 + Math.sin(t * .4 + i) * 16; ell(c, x, y, 40 + rnd(i) * 80, 12 + rnd(i) * 22, i % 2 ? '#ffffff' : b, -.4) })
-  c.fillStyle = vgrad(c, 850, H, tint(b, a, .25), tint(b, '#120d10', .22)); c.fillRect(0, 850, W, 240)
+/* Cảnh ý niệm (thẻ, biểu tượng, cân...) không đứng trên nền trơn mà ở ngoài trời, mỗi tông một nơi, mỗi cảnh một dáng đồi.
+   sky: trên→chân trời; hills: xa→gần; orb: mặt trời/trăng; bay: thứ trôi trong không khí. */
+const VOID = {
+  cream: { sky: ['#a9d2cf', '#f3e3b8', '#fbeed0'], hills: ['#d9d3a4', '#b3c394', '#86ab7d', '#5f9270'], orb: '#fff6da', aura: '#ffeebb', mist: '#fbf0d2', bay: '#fffbe9' },
+  sand: { sky: ['#e8b98a', '#f5d6a0', '#fdeabf'], hills: ['#e0b98a', '#cf9d70', '#b27d58', '#8f6249'], orb: '#fff3cf', aura: '#ffe0a0', mist: '#fbe2b4', bay: '#fff4d2' },
+  rose: { sky: ['#b9a0b8', '#eeb8a6', '#fbdcc0'], hills: ['#d9a3a4', '#bf8390', '#94677e', '#6b5069'], orb: '#fff0dc', aura: '#ffd3ae', mist: '#f8d2bf', bay: '#fff0e4' },
+  dusk: { sky: ['#40355c', '#a3566a', '#f29a62'], hills: ['#9c5463', '#73405a', '#4f2f49', '#352338'], orb: '#ffe0a3', aura: '#ff9f5a', mist: '#d97a62', bay: '#ffd79a' },
+  clay: { sky: ['#8a4a5c', '#df7f5c', '#f9bd7c'], hills: ['#bd6a55', '#96504a', '#6e3c3f', '#4c2c33'], orb: '#ffe9ba', aura: '#ffb870', mist: '#eb9a6c', bay: '#ffe0ae' },
+  green: { sky: ['#79b9ad', '#b9dcbd', '#eaf2cd'], hills: ['#a3cba4', '#74ad85', '#4c8d6c', '#357257'], orb: '#fbfbdf', aura: '#eef5bd', mist: '#dcedc8', bay: '#f6fbd8' },
+  sky: { sky: ['#6fb3cc', '#a9d8df', '#e9f3e4'], hills: ['#a9ced0', '#7fb3b4', '#5a9793', '#417a75'], orb: '#fffbe6', aura: '#fff4cb', mist: '#e2f0ea', bay: '#ffffff' },
+  teal: { sky: ['#173845', '#2f6470', '#7faaa3'], hills: ['#4f8285', '#35656d', '#224a54', '#16353f'], orb: '#eef3df', aura: '#bfe0d6', mist: '#7fa9a5', bay: '#dff2e4', stars: 34 },
+  night: { sky: ['#0a1822', '#173543', '#3c6670'], hills: ['#2b505c', '#1e3d49', '#142d38', '#0d2029'], orb: '#f1efd6', aura: '#9cc4c6', mist: '#3f6a74', bay: '#ffe1a0', stars: 90 },
+}
+const ridge = (c, y, h, q, col, low) => { // một dãy đồi, chân tan vào sương
+  c.beginPath(); c.moveTo(-60, H + 60); for (let x = -60; x <= W + 60; x += 40) c.lineTo(x, y - Math.sin(x * .0031 + q) * h * .55 - Math.sin(x * .0067 + q * 2.3) * h * .32 - Math.sin(x * .017 + q * 5) * h * .06)
+  c.lineTo(W + 60, H + 60); c.closePath(); c.fillStyle = vgrad(c, y - h, y + 230, col, low); c.fill()
+}
+const ridgeY = (x, y, h, q) => y - Math.sin(x * .0031 + q) * h * .55 - Math.sin(x * .0067 + q * 2.3) * h * .32 - Math.sin(x * .017 + q * 5) * h * .06
+const puff = (c, x, y, s, col, a) => alpha(c, a, () => at(c, x, y, s, () => { c.beginPath(); for (const [u, v, r] of [[-120, 6, 34], [-70, -14, 52], [-6, -34, 70], [66, -16, 54], [122, 6, 34]]) { c.moveTo(u + r, v); c.arc(u, v, r, 0, TAU) } c.roundRect(-150, 0, 300, 40, 20); fill(c, col) }))
+const pine = (c, x, y, h, col) => { c.beginPath(); for (let i = 0; i < 4; i++) { const u = y - h + i * h * .22, w = h * (.11 + i * .065); c.moveTo(x, u); c.lineTo(x + w, u + h * .34); c.lineTo(x - w, u + h * .34); c.closePath() } c.rect(x - h * .025, y - h * .1, h * .05, h * .16); fill(c, col) }
+for (const [n, v] of Object.entries(VOID)) SET[n] = (c, t, d, s) => {
+  const z = Math.floor(s?.a ?? 0) % 997, r = i => rnd(z * 1.37 + i), ox = r(1) < .5 ? 130 + r(1) * 360 : 1610 + (r(1) - .5) * 360, oy = v.stars ? 170 + r(2) * 90 : 420 - r(2) * 130, dark = !!v.stars || n === 'dusk'
+  const g = c.createLinearGradient(0, 0, 0, 760); v.sky.forEach((k, i) => g.addColorStop([0, .55, 1][i], k)); c.fillStyle = g; c.fillRect(-60, -60, W + 120, H + 120)
+  for (let i = 0; i < (v.stars ?? 0); i++) alpha(c, .25 + .5 * Math.abs(Math.sin(t * .7 + i)), () => ell(c, rnd(i + 400) * W, rnd(i + 700) ** 1.4 * 520, 1.3 + rnd(i) * 1.8, 1.3 + rnd(i) * 1.8, '#f5f2dc'))
+  glow(c, ox, oy, 760, v.aura, .62); ell(c, ox, oy, v.stars ? 46 : 66, v.stars ? 46 : 66, v.orb)
+  for (let i = 0; i < 4; i++) puff(c, ((r(i + 10) * 2400 + t * (4 + i * 2)) % 2400) - 240, 120 + r(i + 20) * 330, .8 + r(i + 30) * .9, tint(v.sky[2], '#ffffff', dark ? 0 : .5), dark ? .13 : .5)
+  const L = [[610, 150], [690, 110], [780, 74], [862, 26]]
+  L.forEach(([y, h], i) => {
+    const q = r(40 + i) * 6 + i, col = v.hills[i]; ridge(c, y, h, q, col, i < 3 ? tint(col, v.mist, .55) : tint(col, '#0c1715', .32))
+    if (i === 1 || i === 2) for (let k = 0; k < (i === 1 ? 16 : 9); k++) { const x = (r(k * 3 + i * 60) * .5 + Math.floor(r(k + 90) * 4) / 4) * 1500 + 60; if (i === 2 && x > 560 && x < 1360) continue; pine(c, x, ridgeY(x, y, h, q) + 8, (i === 1 ? 44 : 96) * (.7 + r(k + 120) * .7), tint(v.hills[i + 1], v.mist, i === 1 ? .16 : .04)) }
+    if (i === 1 && r(5) > .45) { const x = 240 + r(6) * 1400, b = ridgeY(x, y, h, q) + 6, k = v.hills[2]; at(c, x, b, 1, () => { rect(c, -26, -34, 52, 40, tint(k, '#fff3d6', dark ? .16 : .6)); path(c, 'M-36 -32L0 -62L36 -32z', tint(C.clayD, k, .3)); rect(c, -8, -22, 15, 15, '#ffd98f'); glow(c, 0, -14, 70, '#ffcf7d', dark ? .5 : .15) }) }
+    if (i < 3) glow(c, 960 + Math.sin(t * .05 + i) * 200, y + 90, 900, v.mist, .22)
+  })
+  const near = v.hills[3] // cỏ hoa trên đồi gần, thưa dần vào giữa để nhường chỗ cho người
+  for (let i = 0; i < 46; i++) { const x = r(i + 200) * W, y = 905 + r(i + 260) * 170, w = Math.sin(t * 1.1 + x * .01) * 4, k = 12 + r(i + 300) * 16; line(c, [[x, y], [x + w - 6, y - k]], tint(near, v.mist, .26), 3); line(c, [[x + 5, y], [x + 7 + w, y - k * 1.3]], tint(near, v.mist, .18), 3); if (i % 4 === 0) ell(c, x + 7 + w, y - k * 1.3 - 4, 5.5, 5.5, dark ? tint(C.rose, near, .45) : [C.white, C.rose, C.mustard][i % 3]) }
+  for (let i = 0; i < 20; i++) { const x = (r(i + 330) * 2000 + Math.sin(t * .3 + i) * 60 + t * 6) % 2000 - 40, y = 250 + r(i + 360) * 640 + Math.sin(t * .5 + i * 2) * 26, a = .3 + .4 * Math.sin(t * 1.1 + i * 1.9); if (a > 0) { if (dark) glow(c, x, y, 22, v.bay, a * .7); alpha(c, a, () => ell(c, x, y, 3.2, 3.2, v.bay)) } }
 }
 
 /* Ngôn ngữ dựng cảnh.
@@ -982,12 +1020,14 @@ function tokens(prev, str) {
 const xat = (x, t) => typeof x === 'number' ? x : kf(t, x, p => p)
 /* hiện dần cả người như một hình, không lộ các mảng chồng nhau */
 const group = (c, a, fn) => { if (a <= 0) return; if (a >= 1) return fn(c); const b = group.buf ??= document.createElement('canvas').getContext('2d'), k = c.canvas; if (b.canvas.width !== k.width || b.canvas.height !== k.height) { b.canvas.width = k.width; b.canvas.height = k.height } b.resetTransform(); b.clearRect(0, 0, k.width, k.height); b.setTransform(c.getTransform()); fn(b); c.save(); c.resetTransform(); c.globalAlpha *= a; c.drawImage(b.canvas, 0, 0); c.restore() }
+const NGUOI = new WeakSet() // các vật là người: cảnh không có ai thì biểu tượng to và sáng hơn
 function A(name, x, base, ...rest) {
   const opt = rest.length && !Array.isArray(rest.at(-1)) ? rest.pop() : {}, who = CAST[name]; if (!who) throw Error('không có ' + name)
   const st = [[-1e9, tokens({ turn: 0, tilt: 0, lean: 0, gx: 0, pose: 'down', st: 'st', hold: null, ...MOOD.smile }, base)]]
   for (const [t, str] of rest) st.push([t, tokens(st.at(-1)[1], str)])
   const sc = STANCE[st[0][1].st], k = who.k ?? 1, s = (opt.s ?? sc.s) * k, y0 = opt.y ?? (sc.sit && !sc.legs2 ? sc.y - (1 - k) * 150 * sc.s : sc.y)
-  return (c, t) => {
+  return NGUOI.add(ve) && ve
+  function ve(c, t) {
     let i = st.length - 1; while (st[i][0] > t) i--
     const b = st[i][1], a = st[Math.max(0, i - 1)][1], p = io(seg(t, st[i][0], st[i][0] + .55)), v = {}, X = xat(x, t), Y = xat(y0, t), dx = xat(x, t + .05) - xat(x, t - .05)
     for (const q of LERP) v[q] = mix(a[q], b[q], p)
@@ -1015,7 +1055,7 @@ const ic = (c, k, t) => { if (typeof k === 'function') k(c, t); else if (ICON[k]
 const pick = (k, t) => { if (!Array.isArray(k)) return [k, -9]; let i = k.length - 1; while (i && k[i][0] > t) i--; return [k[i][1], k[i][0]] }
 /* đồ màu nhạt chìm trên bong bóng trắng: lót nền xanh */
 const NHAT = new Set(['bill', 'paper', 'letter', 'mail', 'cert', 'fence', 'mask', 'maskSad', 'dish', 'meal', 'tag', 'medic', 'book', 'plane'])
-const I = (k, x, y, s, a, b, o = {}) => (c, t, sc) => { const p = showP(t, a, b); if (p <= 0) return; const X = xat(x, t), Y = xat(y, t); if (o.shadow) shadow(c, X, Y + 48 * s, 46 * s); if ((sc?.n === 'walk' || sc?.n === 'street') && !o.still && Y >= 280 && Y < 640) ell(c, X, Y, 78 * p * (typeof s === 'number' ? s : kf(t, s)), 78 * p * (typeof s === 'number' ? s : kf(t, s)), NHAT.has(k) ? '#a9cfd3' : 'rgba(251,246,234,.92)'); at(c, X, Y + (o.still ? 0 : Math.sin(t * 1.4 + X * .01) * 5), p * (typeof s === 'number' ? s : kf(t, s)), () => { if (o.card) rect(c, -62, -62, 124, 124, o.card === 1 ? C.white : o.card, 18); ic(c, k, t) }, (o.rot ?? 0) + (o.still ? 0 : Math.sin(t * 1.1 + X) * .03)) }
+const I = (k, x, y, s, a, b, o = {}) => (c, t, sc) => { const p = showP(t, a, b); if (p <= 0) return; const X = xat(x, t), Y = xat(y, t), z = typeof s === 'number' ? s : kf(t, s), to = sc?.vang && z >= 1 && z < 2.6 ? 1.2 : 1; if (sc?.vang && !o.card) glow(c, X, Y, 135 * z * p, sc.d[3] > .5 || ['night', 'teal', 'dusk', 'rainwin'].includes(sc.n) ? '#cfe6dc' : '#ffffff', sc.d[3] > .5 || ['night', 'teal', 'dusk', 'rainwin'].includes(sc.n) ? .3 : .6); if (o.shadow) shadow(c, X, Y + 48 * s, 46 * s); if ((sc?.n === 'walk' || sc?.n === 'street') && !o.still && Y >= 280 && Y < 640) ell(c, X, Y, 78 * p * (typeof s === 'number' ? s : kf(t, s)), 78 * p * (typeof s === 'number' ? s : kf(t, s)), NHAT.has(k) ? '#a9cfd3' : 'rgba(251,246,234,.92)'); at(c, X, Y + (o.still ? 0 : Math.sin(t * 1.4 + X * .01) * 5), p * z * to, () => { if (o.card) rect(c, -62, -62, 124, 124, o.card === 1 ? C.white : o.card, 18); ic(c, k, t) }, (o.rot ?? 0) + (o.still ? 0 : Math.sin(t * 1.1 + X) * .03)) }
 const T = (k, x, y, r, a, b, tail) => (c, t) => { const [n, at0] = pick(k, t); bubble(c, x, y + Math.sin(t * 1.1 + x) * 4, r, showP(t, a, b), c => { if (NHAT.has(n)) ell(c, 0, 0, r * .74, r * .74, '#a9cfd3'); at(c, 0, 0, r / 76 * pop(t, at0, .4), () => ic(c, n, t)) }, tail != null ? { tail: [tail, 1.25] } : {}) }
 const Q = (k, x, y, a, b, tail = 1, o = {}) => (c, t) => { const p = showP(t, a, b), [n, at0] = pick(k, t); speech(c, x, y, o.w ?? 210, o.h ?? 130, p, o.col ?? C.white, tail); if (p > 0) at(c, x, y, p * (o.s ?? .95) * pop(t, at0, .4), () => ic(c, n, t)) }
 const th = (id, x, y, s, a, b) => (c, t) => { const p = showP(t, a, b); if (p > 0) { shadow(c, x, y, 34 * s); thing(c, id, x, y, s * p) } }
@@ -1060,7 +1100,7 @@ const petals = (n = 26) => (c, t) => { for (let i = 0; i < n; i++) { const u = (
 const half = (side, set, items) => { const [n, dn = 'm'] = set.split(':'); return (c, t, s) => { c.save(); c.beginPath(); if (side < 0) { c.moveTo(-10, -10); c.lineTo(1010, -10); c.lineTo(910, 1090); c.lineTo(-10, 1090) } else { c.moveTo(1010, -10); c.lineTo(1930, -10); c.lineTo(1930, 1090); c.lineTo(910, 1090) } c.closePath(); c.clip(); c.translate(side * 480, 0); const s2 = { ...s, d: DAYS[dn] }; c.save(); SET[n](c, t, s2.d, s2); c.restore(); for (const f of items) { c.save(); f(c, t, s2); c.restore() } c.restore(); if (side > 0) line(c, [[1010, -10], [910, 1090]], C.cream, 14) } }
 
 const S = (a, set, how, items, o = {}) => {
-  const [n, dn = 'm'] = set.split(':'), i = SHOTS.length, s = { a, n, d: DAYS[dn] }, dir = i % 2 ? 1 : -1; if (!SET[n] || !DAYS[dn]) throw Error('bối cảnh? ' + set)
+  const [n, dn = 'm'] = set.split(':'), i = SHOTS.length, s = { a, n, d: DAYS[dn], vang: (VOID[n] || ['lake', 'rainwin', 'sill', 'sea'].includes(n)) && !items.some(f => NGUOI.has(f)) }, dir = i % 2 ? 1 : -1; if (!SET[n] || !DAYS[dn]) throw Error('bối cảnh? ' + set)
   if (SHOTS.at(-1)?.[0] >= a) throw Error('sai thứ tự ở ' + a)
   const [h, ...xy] = how.split('@'), [ax, ay] = (xy[0] ?? '960,520').split(',').map(Number)
   SHOTS.push([a, (c, t) => {
@@ -1072,7 +1112,13 @@ const S = (a, set, how, items, o = {}) => {
   }, h || 'fade', h === 'arch' ? .8 : h === 'cut' ? 0 : .6, ax, ay])
 }
 /* nhiều khung cạnh nhau, mỗi khung một cảnh nhỏ có tâm x = 960 */
-const panels = (list, { y = 80, h = 800, gap = 28, z = .86, x0 = 80, w0 = 1760 } = {}) => (c, t, s) => { const n = list.length, w = (w0 - gap * (n - 1)) / n; list.forEach(([a, set, items], i) => { const p = out(seg(t, a, a + .7)), X = x0 + i * (w + gap); if (p < 1) { alpha(c, .5, () => rect(c, X, y, w, h, '#e6d9bd', 30)); alpha(c, .5, () => rect(c, X + 9, y + 9, w - 18, h - 18, '#f3ead3', 23)) } if (p <= 0) return; const Y = y + (1 - p) * 1000 * (i % 2 ? -1 : 1), [m, dn = 'm'] = set.split(':'), s2 = { a, d: DAYS[dn] }; c.save(); alpha(c, .2, () => rect(c, X + 8, Y + 12, w, h, '#0c1715', 34)); rect(c, X - 9, Y - 9, w + 18, h + 18, '#fbf6ea', 38); c.beginPath(); c.roundRect(X, Y, w, h, 30); c.clip(); c.translate(X + w / 2 - 960 * z, Y + h - 1040 * z); c.scale(z, z); c.save(); SET[m](c, t, s2.d, s2); c.restore(); for (const f of items) { c.save(); f(c, t, s2); c.restore() } c.restore() }) }
+const cho = (set, a, w, h, z) => { // bối cảnh mờ của ô chưa tới lượt: vẽ một lần rồi dùng lại
+  const key = set + a; if (cho.key?.[key]) return cho.key[key]
+  if (Object.keys(cho.key ??= {}).length > 7) cho.key = {}
+  const q = document.createElement('canvas'), b = q.getContext('2d'), [m, dn = 'm'] = set.split(':'), d = DAYS[dn]; q.width = Math.ceil(w); q.height = Math.ceil(h)
+  b.save(); b.translate(w / 2 - 960 * z, h - 1040 * z); b.scale(z, z); SET[m](b, a, d, { a, d }); b.restore(); rect(b, 0, 0, w, h, 'rgba(251,246,234,.5)'); return cho.key[key] = q
+}
+const panels = (list, { y = 80, h = 800, gap = 28, z = .86, x0 = 80, w0 = 1760 } = {}) => (c, t, s) => { const n = list.length, w = (w0 - gap * (n - 1)) / n; list.forEach(([a, set, items], i) => { const p = out(seg(t, a, a + .7)), X = x0 + i * (w + gap); if (p < 1) { c.save(); c.beginPath(); c.roundRect(X, y, w, h, 30); c.clip(); c.drawImage(cho(set, a, w, h, z), X, y, w, h); c.restore() } if (p <= 0) return; const Y = y + (1 - p) * 1000 * (i % 2 ? -1 : 1), [m, dn = 'm'] = set.split(':'), s2 = { a, d: DAYS[dn] }; c.save(); alpha(c, .2, () => rect(c, X + 8, Y + 12, w, h, '#0c1715', 34)); rect(c, X - 9, Y - 9, w + 18, h + 18, '#fbf6ea', 38); c.beginPath(); c.roundRect(X, Y, w, h, 30); c.clip(); c.translate(X + w / 2 - 960 * z, Y + h - 1040 * z); c.scale(z, z); c.save(); SET[m](c, t, s2.d, s2); c.restore(); for (const f of items) { c.save(); f(c, t, s2); c.restore() } c.restore() }) }
 const balanceMini = (x, y) => (c, t) => at(c, x, y, 1.9, () => ICON.scale(c, t))
 const guong = (x, y, s, who, moods, extra) => (c, t, sc) => { shadow(c, x, 968, 200 * s); rect(c, x - 215 * s, y - 330 * s, 430 * s, 800 * s, byDay(sc.d, '#a9744e', '#b17c54', '#6d3f2f', '#33393a'), 215 * s); c.save(); c.beginPath(); c.roundRect(x - 190 * s, y - 305 * s, 380 * s, 750 * s, 190 * s); c.clip(); c.fillStyle = vgrad(c, y - 300 * s, y + 450 * s, '#dcebea', '#a9c6ca'); c.fillRect(x - 300, y - 400, 600, 1100); A(who, x, 'mid 0 ' + moods[0], ...moods.slice(1), { y: y + 480 * s, s: 1.9 * s })(c, t); if (extra) extra(c, t); alpha(c, .25, () => P(c, `M${x - 150 * s} ${y + 60 * s}L${x - 20 * s} ${y - 290 * s}h${50 * s}L${x - 120 * s} ${y + 160 * s}z`, '#ffffff')); c.restore() }
 const vong = (a, r) => F((c, t) => { c.lineWidth = 16; c.lineCap = 'round'; for (const q of [0, 1]) { const o = t * .8 + q * Math.PI; c.strokeStyle = q ? C.blue : C.mustard; c.beginPath(); c.arc(960, 430, r, o, o + 2.3); c.stroke(); at(c, 960 + Math.cos(o + 2.4) * r, 430 + Math.sin(o + 2.4) * r, 1, () => P(c, 'M-26 -22L24 0L-26 22z', q ? C.blue : C.mustard), o + 2.5 + Math.PI / 2) } })
