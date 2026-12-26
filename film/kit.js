@@ -204,85 +204,173 @@ function steam(c, x, y, s, t, a = 1) {
 
 /* ---- người ----
    Gốc toạ độ: chân (đứng) hoặc hông (sit). Cao khoảng 420 đơn vị. hands: đích của hai bàn tay so với giữa vai. */
-function limb(c, a, b, l1, l2, bend, w, col, colEnd = col, out = 0) {
+const lerp2 = (a, b, p) => [mix(a[0], b[0], p), mix(a[1], b[1], p)]
+const laNam = o => o.hair === 'short' || o.hair === 'bald'
+const so = o => Math.floor(Math.abs(o.seed ?? 0)) // chọn kiểu tóc, áo, giày theo người
+const DAM = '#2a1a1c', SANG = '#fff1dc'
+function bend2(a, b, l1, l2, bend, out = 0) {
   const dx = b[0] - a[0], dy = b[1] - a[1], d = clamp(Math.hypot(dx, dy), 1, l1 + l2 - .5), th = Math.atan2(dy, dx)
   const k = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)) * (bend ?? 1)
   const el = q => [a[0] + Math.cos(th + q) * l1, a[1] + Math.sin(th + q) * l1], score = p => p[1] + p[0] * out * .5
-  const e = !out ? el(k) : score(el(k)) > score(el(-k)) ? el(k) : el(-k), h = [a[0] + Math.cos(th) * d, a[1] + Math.sin(th) * d]
-  line(c, [a, e], col, w * 1.07); line(c, [e, h], col, w * .86)
-  if (colEnd !== col) line(c, [[mix(e[0], h[0], .55), mix(e[1], h[1], .55)], h], colEnd, w * .8)
+  return [!out ? el(k) : score(el(k)) > score(el(-k)) ? el(k) : el(-k), [a[0] + Math.cos(th) * d, a[1] + Math.sin(th) * d]]
+}
+/* một ống liền: to ở gốc, thon về cuối, khuỷu tròn. w = [gốc, khuỷu, cuối] */
+function tube(c, a, e, h, w, col) {
+  const p1 = lerp2(a, e, .6), p2 = lerp2(e, h, .4), P = [a, lerp2(a, p1, .5)], L = [], R = []
+  for (let i = 0; i <= 8; i++) { const q = i / 8; P.push(lerp2(lerp2(p1, e, q), lerp2(e, p2, q), q)) }
+  P.push(lerp2(p2, h, .5), h)
+  P.forEach((p, i) => { const u = P[Math.max(0, i - 1)], v = P[Math.min(P.length - 1, i + 1)], n = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1, s = i / (P.length - 1), r = (s < .5 ? mix(w[0], w[1], s * 2) : mix(w[1], w[2], s * 2 - 1)) / 2, x = -(v[1] - u[1]) / n * r, y = (v[0] - u[0]) / n * r; L.push([p[0] + x, p[1] + y]); R.push([p[0] - x, p[1] - y]) })
+  c.beginPath(); c.moveTo(...L[0]); for (const p of L) c.lineTo(...p); for (const p of R.reverse()) c.lineTo(...p); c.closePath(); fill(c, col); ell(c, a[0], a[1], w[0] / 2, w[0] / 2, col); ell(c, ...P[6], w[1] / 2 - .5, w[1] / 2 - .5, col) // khuỷu gập sát vẫn tròn
+}
+function limb(c, a, b, l1, l2, bend, w, col, colEnd = col, out = 0) { // chân tay của mèo và các hình đơn giản
+  const [e, h] = bend2(a, b, l1, l2, bend, out); line(c, [a, e], col, w * 1.07); line(c, [e, h], col, w * .86)
+  if (colEnd !== col) line(c, [lerp2(e, h, .55), h], colEnd, w * .8)
+  return h
+}
+/* bàn tay: xa dọc theo cẳng tay. kieu: xoè | nam | chi */
+function hand(c, x, y, ang, i, skin, kieu = 'xoe') {
+  const s = Math.sin(ang), side = Math.abs(s) > .5 ? (i ? -1 : 1) * Math.sign(s) : Math.sign(Math.cos(ang)) || 1, d = tint(skin, '#a5583f', .42)
+  at(c, x, y, [1, side], () => {
+    if (kieu === 'nam') { rect(c, -9, -11, 23, 22, skin, 9); for (const q of [-5, 0, 5]) line(c, [[8, q], [13, q]], d, 1.3); line(c, [[-3, -9], [8, -7]], skin, 7.5); line(c, [[0, -5], [9, -3.6]], d, 1.2); return }
+    line(c, [[-3, -6], [5, -14], [11, -16]], skin, 6.4)
+    path(c, 'M-11 -7C-4 -11 6 -11 11 -9L12 9C6 11 -4 10 -11 7z', skin)
+    const F = kieu === 'chi' ? [[-7, 31], [-2, 12], [3, 12], [7, 11]] : [[-7.2, 23], [-2.4, 27], [2.6, 26], [7.2, 21]]
+    for (const [q, l] of F) line(c, [[8, q], [l, q * (kieu === 'chi' ? .8 : .72) + 1]], skin, 6)
+    for (const q of [-4.8, .2, 4.9]) line(c, [[11, q], [kieu === 'chi' ? 15 : 22, q * .75 + 1]], d, 1)
+  }, ang)
+}
+/* bàn tay nắm vật, đặt đè lên vật: r là nửa bề rộng */
+const nam = (c, x, y, r, i, skin = C.skin) => r > 1 && at(c, x, y, r / 12.5, () => hand(c, -2, 0, 0, i, skin, 'nam'), i ? Math.PI : 0)
+/* cánh tay áo dài, có cổ tay áo và bàn tay */
+function sleeve(c, a, b, l, bend, out, i, col, skin, o) {
+  const [l1, l2] = Array.isArray(l) ? l : [l, l], [e, h] = bend2(a, b, l1, l2, bend, out), ang = Math.atan2(h[1] - e[1], h[0] - e[0]), u = [Math.cos(ang), Math.sin(ang)], m = laNam(o), w = m ? [29, 24, 19] : [25, 20.5, 16.5]
+  const w0 = [h[0] - u[0] * 13, h[1] - u[1] * 13]
+  line(c, [lerp2(e, h, .5), [h[0] - u[0] * 4, h[1] - u[1] * 4]], skin, m ? 14 : 11.5)
+  if (!o.giau) hand(c, h[0], h[1], ang, i, skin, o.kieu)
+  if (i === (o.near ?? 1)) alpha(c, .13, () => tube(c, [a[0] - 1, a[1] + 3], [e[0] - 1, e[1] + 4], [w0[0] - 1, w0[1] + 4], w, DAM))
+  tube(c, a, e, w0, w, col)
+  const v = [-u[1], u[0]], r = w[2] / 2 + .6, k = [w0[0] - u[0] * 7, w0[1] - u[1] * 7]
+  line(c, [[k[0] + v[0] * (r - 3), k[1] + v[1] * (r - 3)], [k[0] - v[0] * (r - 3), k[1] - v[1] * (r - 3)]], tint(col, DAM, .13), 6.5)
+  alpha(c, .16, () => { const g = lerp2(a, e, .82), j = lerp2(e, h, .16), z = [e[0] + (e[0] - (a[0] + h[0]) / 2) * -.12, e[1] + (e[1] - (a[1] + h[1]) / 2) * -.12]; c.beginPath(); c.moveTo(...g); c.quadraticCurveTo(...z, ...j); c.strokeStyle = DAM; c.lineWidth = 2; c.stroke() })
   return h
 }
 function face(c, o, t) {
-  const f = o.turn ?? 0, dx = f * 15, dark = '#33262a', skinD = o.skinD ?? C.skinD
-  const [gx, gy] = o.gaze ?? [f * 2, 0], b = o.brow ?? 0
-  const auto = ((t + (o.seed ?? 0) * 1.7) % 3.9) < .13
-  const eyes = auto && (o.eyes ?? 'open') === 'open' ? 'closed' : o.eyes ?? 'open'
+  const f = o.turn ?? 0, m = laNam(o), dx = f * 14, dark = '#33211f', skin = o.skin ?? C.skin, skinD = o.skinD ?? C.skinD, be = (o.big ?? 1) > 1.1
+  const [gx, gy] = o.gaze ?? [f * 2, 0], b = o.brow ?? 0, sd = o.seed ?? 0, lip = m ? '#a2594a' : '#c05a52'
+  const auto = ((t + sd * 1.7) % 3.9) < .13, eyes = auto && (o.eyes ?? 'open') === 'open' ? 'closed' : o.eyes ?? 'open'
+  const rx = (m ? 6.9 : 7.7) * (be ? 1.12 : 1), ry = (m ? 7.9 : 9.2) * (be ? 1.1 : 1), brow = tint(o.hairCol ?? C.hair, '#6b4636', .25)
   for (const s of [-1, 1]) {
-    const ex = dx + s * 17 * (1 - Math.abs(f) * .12)
-    if (eyes === 'open') { ell(c, ex + gx, 3 + gy, 5.2, 7.2, dark); ell(c, ex + gx + 1.7, .2 + gy, 1.9, 2.3, '#fff'); ell(c, ex + gx - 1.6, 5.4 + gy, 1, 1.1, 'rgba(255,255,255,.55)') }
-    if (eyes === 'happy') path(c, `M${ex - 7} 5q7 -9 14 0`, null, dark, 3.2)
-    if (eyes === 'closed') path(c, `M${ex - 7} 3q7 6 14 0`, null, dark, 3)
-    line(c, [[ex - 6, -13 + b * s * 3], [ex + 6, -13 - b * s * 3]], o.hairCol ?? C.hair, 3)
-    alpha(c, .42 * (o.blush ?? 1), () => ell(c, clamp(dx + s * 27, -31, 31), 15, 8.5, 5.5, '#e27f63'))
+    const w = 1 - Math.max(0, s * f) * .22, ex = dx + s * 17.6 * (1 - Math.abs(f) * .08), ey = 5
+    glow(c, clamp(dx + s * 23, -26, 26), 19, 12.5, '#ec7f68', .5 * Math.min(1.7, o.blush ?? 1))
+    if (eyes === 'open') at(c, ex + gx * .35, ey + gy * .3, [w, 1], () => {
+      c.save(); c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, TAU); c.clip(); c.fillStyle = '#fffaf3'; c.fillRect(-10, -12, 20, 24)
+      const ix = clamp(gx * .55, -3, 3), iy = clamp(gy * .5, -2.4, 2.4) + .4
+      ell(c, ix, iy, rx * .84, ry * .9, '#3a231e'); ell(c, ix, iy + ry * .36, rx * .56, ry * .42, '#94603f'); ell(c, ix, iy, rx * .4, ry * .46, '#1d1112')
+      alpha(c, .22, () => { c.fillStyle = '#5a2f28'; c.fillRect(-10, -12, 20, 12 - ry * .52) }); c.restore()
+      ell(c, ix + 2.4, iy - ry * .36, 2.3, 2.7, '#fff'); ell(c, ix - 2.2, iy + ry * .4, 1.2, 1.3, 'rgba(255,255,255,.75)')
+      path(c, `M${-rx - .8} ${-ry * .2}C${-rx * .8} ${-ry * 1.12} ${rx * .8} ${-ry * 1.12} ${rx + .8} ${-ry * .2}C${rx * .75} ${-ry * .82} ${-rx * .75} ${-ry * .82} ${-rx - .8} ${-ry * .2}z`, dark, dark, m ? .9 : 1.5)
+      if (!m) { line(c, [[s * rx * .86, -ry * .42], [s * (rx + 3.4), -ry * .7]], dark, 1.7); line(c, [[s * rx * .62, -ry * .72], [s * (rx + 1.2), -ry * 1.08]], dark, 1.3) }
+      alpha(c, .55, () => path(c, `M${-rx * .75} ${-ry - 2.2}Q0 ${-ry - 5} ${rx * .85} ${-ry - 1.6}`, null, skinD, 1.5))
+    })
+    if (eyes === 'happy') { path(c, `M${ex - 8.5} 8Q${ex} -5 ${ex + 8.5} 8`, null, dark, 3.4); if (!m) line(c, [[ex + s * 8, 6], [ex + s * 12, 3]], dark, 2) }
+    if (eyes === 'closed') { path(c, `M${ex - 8.5} 4Q${ex} 11.5 ${ex + 8.5} 4`, null, dark, 3); if (!m) for (const [q, l] of [[7.6, 4.4], [3.6, 4.4]]) line(c, [[ex + s * q, q > 5 ? 5.4 : 7.4], [ex + s * (q + 2.6), (q > 5 ? 5.4 : 7.4) + l]], dark, 1.5) }
+    const by = m ? -11 : -13.5, h = m ? 2.3 : 1.55, i0 = ex - s * 7.5, i1 = ex + s * 10, y0 = by + b * 3.4, y1 = by - b * 3.2 + 1.5
+    path(c, `M${i0} ${y0 - h}Q${(i0 + i1) / 2} ${(y0 + y1) / 2 - 4.4 - h} ${i1} ${y1}Q${(i0 + i1) / 2} ${(y0 + y1) / 2 - 3.6 + h} ${i0} ${y0 + h}z`, brow, brow, .8)
   }
-  path(c, `M${dx + f * 5 - 1} 9q${3 + f * 4} 4 ${-1} 6`, null, skinD, 2.6)
-  const m = o.mouth ?? 'smile', my = 24
-  if (m === 'smile') path(c, `M${dx - 9} ${my - 1}q9 8 18 0`, null, '#8c3f35', 3)
-  if (m === 'small') path(c, `M${dx - 5} ${my}q5 3 10 0`, null, '#8c3f35', 3)
-  if (m === 'flat') line(c, [[dx - 6, my + 1], [dx + 6, my + 1]], '#8c3f35', 3)
-  if (m === 'sad') path(c, `M${dx - 7} ${my + 4}q7 -6 14 0`, null, '#8c3f35', 3)
-  if (m === 'o') ell(c, dx, my + 1, 4.5, 5.5, '#8c3f35')
-  if (m === 'laugh') { c.save(); c.beginPath(); c.ellipse(dx, my - 5, 14, 17, 0, 0, Math.PI); c.closePath(); c.clip(); c.fillStyle = '#8c3230'; c.fillRect(dx - 20, 0, 40, 60); ell(c, dx, my + 13, 9, 7, '#e07b6c'); c.restore() }
-  if (m === 'talk') ell(c, dx, my, 7, 2 + 4.5 * Math.abs(Math.sin(t * 9 + (o.seed ?? 0))), '#8c3f35')
-  if (o.glasses) for (const s of [-1, 1]) { c.beginPath(); c.arc(dx + s * 17, 3, 13, 0, TAU); c.strokeStyle = '#3b3436'; c.lineWidth = 2.6; c.stroke(); if (s > 0) line(c, [[dx - 4, 2], [dx + 4, 2]], '#3b3436', 2.6) }
+  const nx = dx + f * 4.5; path(c, `M${nx - 3.4} 17.5Q${nx + (f < 0 ? -1 : 1)} 21 ${nx + 3.4} 17.2`, null, skinD, 2.1); alpha(c, .4, () => ell(c, nx + .4, 12.6, 1.7, 2.6, SANG))
+  const M = o.mouth ?? 'smile', my = 29
+  if (M === 'smile') { path(c, `M${dx - 10} ${my - 1.6}Q${dx} ${my + 7.6} ${dx + 10} ${my - 1.6}`, null, lip, 2.7); for (const s of [-1, 1]) line(c, [[dx + s * 10, my - 1.8], [dx + s * 11.8, my - 3]], lip, 1.8) }
+  if (M === 'small') path(c, `M${dx - 5.5} ${my}Q${dx} ${my + 2.6} ${dx + 5.5} ${my}`, null, lip, 2.7)
+  if (M === 'flat') path(c, `M${dx - 7} ${my + .8}Q${dx} ${my - .4} ${dx + 7} ${my + 1.2}`, null, lip, 2.7)
+  if (M === 'sad') path(c, `M${dx - 8} ${my + 4}Q${dx} ${my - 4} ${dx + 8} ${my + 4}`, null, lip, 2.7)
+  if (['smile', 'small', 'flat', 'sad'].includes(M)) alpha(c, .5, () => path(c, `M${dx - 3.4} ${my + 7.4}Q${dx} ${my + 9} ${dx + 3.4} ${my + 7.4}`, null, skinD, 1.8))
+  if (M === 'o') { ell(c, dx, my + 1.5, 5, 6.2, lip); ell(c, dx, my + 1.7, 3.4, 4.5, '#7c2c2b') }
+  if (M === 'laugh') { const p = `M${dx - 13.5} ${my - 5}Q${dx} ${my - 1.5} ${dx + 13.5} ${my - 5}C${dx + 12} ${my + 12} ${dx - 12} ${my + 12} ${dx - 13.5} ${my - 5}z`; path(c, p, '#7f2b2c'); c.save(); c.clip(new Path2D(p)); ell(c, dx, my + 9.5, 8.5, 6, '#e8857a'); path(c, `M${dx - 14} ${my - 6}H${dx + 14}V${my - 1.6}Q${dx} ${my + 1.6} ${dx - 14} ${my - 1.6}z`, '#fffaf2'); c.restore(); path(c, p, null, lip, 1.6) }
+  if (M === 'talk') { const h = 2.2 + 5 * Math.abs(Math.sin(t * 9 + sd)); ell(c, dx, my + 1, 7.6, h + 1.2, lip); ell(c, dx, my + 1.2, 6, h, '#7c2c2b'); if (h > 4) { alpha(c, .95, () => rect(c, dx - 4, my + 1.2 - h, 8, 2, '#fffaf2', 1)); ell(c, dx, my + h - .4, 3.6, 1.8, '#e8857a') } }
+  if (o.glasses) { for (const s of [-1, 1]) { const ex = dx + s * 17.6; alpha(c, .13, () => ell(c, ex, 5.5, 14, 13, '#fff')); c.beginPath(); c.roundRect(ex - 14, -7.5, 28, 26, 12); c.strokeStyle = '#3b3032'; c.lineWidth = 2.3; c.stroke(); line(c, [[ex + s * 14, 2], [s * 41, 0]], '#3b3032', 2) } path(c, `M${dx - 4} 4Q${dx} 1.5 ${dx + 4} 4`, null, '#3b3032', 2.3) }
+}
+/* mái tóc: [đường viền, các sợi]; d là độ lệch khi quay mặt */
+const MAI = {
+  nu: [
+    d => [`M-46 14C-58 -78 58 -78 46 14C45 -6 38 -24 ${15 + d} -41C${7 + d} -22 -20 -12 -36 -9C-42 -4 -45 4 -46 14z`, `M${13 + d} -44C2 -28 -18 -19 -33 -15M${17 + d} -44C30 -32 38 -20 42 -6M${9 + d} -50C-6 -40 -26 -30 -40 -16`],
+    d => [`M-46 14C-58 -78 58 -78 46 14C45 0 41 -9 ${35 + d * .5} -13C22 -18 8 -28 ${1 + d} -45C-6 -28 -20 -18 ${-35 + d * .5} -13C-41 -9 -45 0 -46 14z`, `M${3 + d} -47C10 -32 24 -23 38 -17M${-1 + d} -47C-8 -32 -22 -23 -38 -17M${4 + d} -54C18 -44 32 -34 42 -14M${-2 + d} -54C-16 -44 -32 -34 -42 -14`],
+    d => [`M-46 14C-58 -78 58 -78 46 14C45 0 43 -8 40 -13Q34 -12 ${29 + d * .6} -20Q23 -12 ${17 + d * .6} -20Q10 -12 ${3 + d * .6} -21Q-5 -12 ${-11 + d * .6} -20Q-18 -12 ${-25 + d * .6} -19Q-33 -11 -40 -13C-43 -8 -45 0 -46 14z`, `M${28 + d * .6} -20Q26 -34 18 -48M${16 + d * .6} -20Q15 -36 10 -50M${3 + d * .6} -21V-50M${-11 + d * .6} -20Q-11 -36 -6 -50M${-25 + d * .6} -19Q-24 -34 -16 -48`],
+  ],
+  nam: [
+    d => [`M-44 6C-55 -42 -42 -70 -8 -69C30 -80 58 -48 44 6C42 -8 40 -18 ${35 + d} -25C24 -20 2 -24 ${-15 + d} -38C-20 -26 -32 -20 -39 -14C-42 -8 -43 0 -44 6z`, `M${-14 + d} -41C0 -28 20 -24 34 -28M${-8 + d} -50C8 -38 26 -34 39 -26M-18 -46C-24 -34 -34 -28 -41 -20`],
+    d => [`M-44 6C-56 -46 -36 -72 0 -70C36 -72 56 -46 44 6C43 -6 42 -14 39 -19Q33 -17 ${28 + d} -27Q20 -13 ${8 + d} -25Q-2 -12 ${-12 + d} -26Q-20 -13 ${-30 + d} -23Q-36 -15 -40 -15C-42 -8 -43 0 -44 6z`, `M${27 + d} -28Q24 -44 12 -56M${8 + d} -26Q6 -42 0 -56M${-12 + d} -27Q-12 -42 -10 -56M${-29 + d} -24Q-28 -40 -20 -52`],
+    d => [`M-43 4C-53 -34 -46 -58 -28 -64C-10 -84 38 -84 46 -56C54 -36 47 -14 43 4C42 -12 40 -24 ${33 + d} -34C12 -30 -12 -32 ${-29 + d} -31C-37 -22 -41 -10 -43 4z`, `M${-26 + d} -34C-20 -56 4 -72 30 -70M${-10 + d} -34C-2 -52 18 -62 40 -58M${10 + d} -33C16 -44 30 -50 44 -46`],
+    d => [`M-44 6C-57 -44 -40 -71 0 -69C40 -71 57 -44 44 6C43 -6 41 -14 ${36 + d * .5} -17C24 -20 10 -30 ${5 + d} -44C-4 -30 -22 -20 ${-34 + d * .5} -17C-41 -14 -43 -6 -44 6z`, `M${7 + d} -46C14 -34 26 -26 39 -22M${3 + d} -46C-6 -34 -22 -26 -38 -22M${8 + d} -55C22 -46 34 -38 43 -20`],
+  ],
 }
 function head(c, o, t, back = false) {
-  const h = o.hair ?? 'bob', k = o.hairCol ?? C.hair, f = o.turn ?? 0, d = f * 8, skin = o.skin ?? C.skin
-  const sway = o.sway ?? Math.sin(t * 1.3 + (o.seed ?? 0)) * 1.5
-  if (h === 'bob' && !back) path(c, `M${-52 + d * -.4} -8C-58 -62 58 -62 ${52 + d * -.4} -8 C${60 + sway} 26 ${54 + sway} 46 ${40 + sway} 48 L${-40 + sway} 48 C${-54 + sway} 46 ${-60 + sway} 26 -52 -8z`, k)
-  if (h === 'long' && back) path(c, `M-50 -8C-56 -62 56 -62 50 -8 C58 40 ${58 + sway * 2} 90 ${44 + sway * 3} 128 L${-44 + sway * 3} 128 C${-58 + sway * 2} 90 -58 40 -50 -8z`, k)
+  const h = o.hair ?? 'bob', k = o.hairCol ?? C.hair, f = o.turn ?? 0, d = f * 8, skin = o.skin ?? C.skin, skinD = o.skinD ?? C.skinD, m = laNam(o), sd = o.seed ?? 0, be = (o.big ?? 1) > 1.1
+  const sway = o.sway ?? Math.sin(t * 1.3 + sd) * 1.5, kd = tint(k, '#120a0c', .4), kl = tint(k, '#d9a06a', .3), toc = vgrad(c, -72, 40, tint(k, '#c98a5a', .13), k, tint(k, '#120a0c', .2))
+  const soi = (p, w = 1.8, a = .5) => alpha(c, a, () => path(c, p, null, kd, w)), bong = (p, w = 3, a = .5) => alpha(c, a, () => path(c, p, null, kl, w))
+  if (h === 'long' && back) {
+    const s = sway; path(c, `M-49 -12C-58 -66 58 -66 49 -12C56 30 ${54 + s} 70 ${50 + s * 2} 104C${48 + s * 3} 122 ${38 + s * 3} 132 ${28 + s * 3} 134C${24 + s * 3} 126 ${16 + s * 3} 132 ${8 + s * 3} 138C${2 + s * 3} 130 ${-8 + s * 3} 134 ${-16 + s * 3} 138C${-24 + s * 3} 128 ${-34 + s * 3} 134 ${-42 + s * 3} 124C${-54 + s * 2} 96 -56 34 -49 -12z`, vgrad(c, -40, 138, k, tint(k, '#120a0c', .28), k))
+    soi(`M-40 30C-44 66 ${-42 + s * 2} 96 ${-34 + s * 3} 124M40 30C46 66 ${44 + s * 2} 96 ${34 + s * 3} 124M-20 60C-22 90 ${-18 + s * 3} 112 ${-14 + s * 3} 130M20 60C24 90 ${20 + s * 3} 112 ${14 + s * 3} 130`); bong(`M-47 40C-49 66 ${-48 + s} 84 ${-44 + s * 2} 100`)
+  }
   if (back) return
-  if (h === 'long') ell(c, 0, -10, 50, 50, k)
-  if (h === 'bun') { ell(c, -f * 16, -62, 25, 23, k); ell(c, 0, -10, 49, 50, k) }
-  if (h === 'lowbun') { ell(c, -f * 34 - 4, 38, 24, 21, k); ell(c, 0, -8, 50, 50, k) }
-  if (h === 'pig') { for (const s of [-1, 1]) { ell(c, s * 56 - d, 8 + sway * s, 17, 27, k, s * -.35); ell(c, s * 48 - d, -10, 7, 7, C.red) } ell(c, 0, -10, 50, 48, k) }
-  if (h === 'pony') { const g = -f * 60 - 34 * (1 - Math.min(1, Math.abs(f) * 1.6)); path(c, `M${g * .3} -56C${g * 1.5} -78 ${g * 1.9 + sway * 3} -10 ${g * 1.5 + sway * 4} 50 C${g * 1.2} 34 ${g} 6 ${g * .5} -20z`, k); ell(c, 0, -10, 50, 49, k); ell(c, g * .75, -50, 9, 9, C.red) }
-  if (h === 'short') ell(c, -d * .5, -14, 49, 46, k)
-  rect(c, -13, 28, 26, 34, o.skinD ?? C.skinD, 10)
-  for (const s of [-1, 1]) if (s * f > -.6) ell(c, s * 42 - d, 6, 9, 11, skin)
-  path(c, 'M-43 -8C-43 -56 43 -56 43 -8C43 28 24 48 0 48C-24 48 -43 28 -43 -8z', skin)
-  if (h === 'short') path(c, `M-47 ${2} C-56 -52 -26 -72 4 -66 C40 -70 58 -40 47 2 C42 -10 40 -20 ${34 + d} -26 C${16 + d} -16 ${-6 + d} -34 ${-24 + d} -24 C-36 -20 -42 -10 -47 2z`, k)
-  else if (h !== 'bald') path(c, `M-49 6 C-57 -74 57 -74 49 6 C46 -10 ${40 + d} -24 ${24 + d} -30 C${8 + d} -14 ${-18 + d} -16 ${-30 + d} -20 C-40 -14 -46 -4 -48 6z`, k)
-  const hy = h === 'short' ? 0 : 13; if (h !== 'bald' && !o.band) alpha(c, .2, () => path(c, `M${-28 + d * .6} ${hy - 40}C${-18 + d * .6} ${hy - 52} ${0 + d * .6} ${hy - 57} ${14 + d * .6} ${hy - 55}`, null, '#ffe9d0', 7))
-  if (o.band) path(c, `M-47 -14C-42 -58 42 -58 47 -14`, null, o.band, 7)
-  if (o.rear) { if (h === 'bob') path(c, 'M-52 -8C-58 -62 58 -62 52 -8C60 26 54 46 40 48L-40 48C-54 46 -60 26 -52 -8z', k); else { ell(c, 0, -10, 49, 48, k); path(c, 'M-34 20Q0 52 34 20z', k) } return }
+  if (h === 'bob') { path(c, `M${-49 - d * .4} -10C-60 -70 60 -70 ${49 - d * .4} -10C${59 + sway} 22 ${57 + sway} 44 ${47 + sway} 55C${38 + sway} 58 ${31 + sway} 54 ${26 + sway} 47L${-26 + sway} 47C${-31 + sway} 54 ${-38 + sway} 58 ${-47 + sway} 55C${-57 + sway} 44 ${-59 + sway} 22 ${-49 - d * .4} -10z`, toc) }
+  if (h === 'long') ell(c, 0, -10, 49, 51, toc)
+  if (h === 'bun') { const bx = -f * 16; ell(c, bx, -68, 23, 20, toc); soi(`M${bx - 15} -66Q${bx} -84 ${bx + 14} -70M${bx - 10} -58Q${bx + 4} -74 ${bx + 16} -60`); bong(`M${bx - 13} -74Q${bx - 4} -84 ${bx + 7} -82`); ell(c, 0, -10, 48, 50, toc) }
+  if (h === 'lowbun') { ell(c, -f * 34 - 4, 40, 23, 19, toc); ell(c, 0, -8, 49, 50, toc) }
+  if (h === 'pig') { for (const s of [-1, 1]) { at(c, s * 50 - d, -8, [s, 1], () => { path(c, `M0 -8C24 -16 32 14 ${20 + sway * s} 42C14 34 4 30 -2 10z`, toc); soi('M6 -2C16 6 20 20 18 34') }); ell(c, s * 48 - d, -10, 7, 7, C.red) } ell(c, 0, -10, 49, 49, toc) }
+  if (h === 'pony') { const g = -f * 60 - 34 * (1 - Math.min(1, Math.abs(f) * 1.6)); path(c, `M${g * .3} -58C${g * 1.6} -84 ${g * 2.1 + sway * 3} -10 ${g * 1.6 + sway * 4} 58C${g * 1.5 + sway * 3} 44 ${g * 1.3} 40 ${g * 1.2} 48C${g * 1.05} 20 ${g} 0 ${g * .5} -20z`, toc); soi(`M${g * .8} -56C${g * 1.5} -40 ${g * 1.6 + sway * 2} 0 ${g * 1.5 + sway * 3} 38`); ell(c, 0, -10, 49, 50, toc); ell(c, g * .75, -52, 8, 8, C.red) }
+  if (m && h !== 'bald') ell(c, -d * .5, -15, 47, 45, toc)
+  if (!['bob', 'long'].includes(h)) for (const s of [-1, 1]) if (s * f > -.6) { ell(c, s * 41 - d, 9, 8, 11, skin); alpha(c, .55, () => path(c, `M${s * 43 - d} 3Q${s * 38 - d} 8 ${s * 42 - d} 14`, null, skinD, 2)); if (!m && !be) ell(c, s * 42 - d, 21, 2.6, 2.6, '#f0c869') }
+  const cam = be ? 27 : m ? 20 + so(o) % 3 * 2.4 : 13 + so(o) % 3 * 2.2, cy = be ? 45 : m ? 49 : 50, da = `M-41 -8C-41 -58 41 -58 41 -8C41 16 ${cam + 17} 36 ${cam} ${cy - 3.5}Q0 ${cy + 4} ${-cam} ${cy - 3.5}C${-cam - 17} 36 -41 16 -41 -8z`
+  const g = c.createLinearGradient(-40, -20, 44, 30); g.addColorStop(0, tint(skin, SANG, .22)); g.addColorStop(.55, skin); g.addColorStop(1, tint(skin, skinD, .5)); path(c, da, g)
+  if (h === 'bald') { bong('M-22 -42Q-6 -52 12 -48', 5, .3); return o.rear || face(c, o, t) }
+  const [mai, sois] = (m ? MAI.nam : MAI.nu)[be && !m ? 2 : so(o) % (m ? 4 : 3)](d)
+  c.save(); c.clip(new Path2D(da)); c.translate(1, 6); alpha(c, .5, () => path(c, mai, skinD)); c.restore()
+  path(c, mai, toc); soi(sois)
+  bong(m ? 'M-26 -52Q-8 -64 16 -61' : `M-34 -29C-27 -41 -14 -48 0 -49`, 4.6, o.band ? 0 : .42); bong(m ? 'M24 -57Q32 -53 37 -45' : 'M24 -44Q33 -38 38 -28', 3.4, o.band ? 0 : .32)
+  if (h === 'long' || h === 'bob') for (const s of [-1, 1]) { const y = h === 'bob' ? 50 : 66, w = sway; path(c, `M${s * 45} -6C${s * 51} 14 ${s * 50 + w} 34 ${s * 44 + w * 1.5} ${y}C${s * 40 + w} ${y - 14} ${s * 39} 22 ${s * 38 - d * .3} 0z`, toc); soi(`M${s * 45} 8C${s * 47} 22 ${s * 46 + w} 34 ${s * 43 + w} ${y - 10}`) }
+  if (o.band) { path(c, 'M-47 -14C-43 -62 43 -62 47 -14', null, o.band, 7.5); alpha(c, .35, () => path(c, 'M-39 -31C-30 -43 -12 -49 6 -50', null, '#fff', 2.2)) }
+  if (o.rear) { if (h === 'bob') path(c, 'M-49 -10C-60 -70 60 -70 49 -10C59 22 57 44 47 55Q0 62 -47 55C-57 44 -59 22 -49 -10z', toc); else { ell(c, 0, -10, 49, 49, toc); path(c, 'M-34 20Q0 54 34 20z', toc) } soi('M-26 -40Q-34 0 -24 36M0 -46V40M26 -40Q34 0 24 36'); bong('M-32 -34Q-22 -52 0 -54', 5, .4); return }
   face(c, o, t)
-  if (o.phones) { path(c, 'M-50 2C-56 -76 56 -76 50 2', null, C.ink, 8); for (const s of [-1, 1]) if (s * f > -.6) rect(c, s * 48 - 12 - d * .6, -14, 24, 40, C.red, 11) }
+  if (o.phones) { path(c, 'M-50 2C-56 -78 56 -78 50 2', null, C.ink, 8); for (const s of [-1, 1]) if (s * f > -.6) rect(c, s * 48 - 12 - d * .6, -14, 24, 40, C.red, 11) }
+}
+/* áo: tron | len (gân dệt) | soc | khoac | somi | hoodie; vẽ trong khuôn thân áo */
+const AO = { nam: ['len', 'somi', 'khoac', 'hoodie', 'soc'], nu: ['khoac', 'len', 'soc', 'tron', 'len'] }
+function outfit(c, o, kieu, top, y, hy) {
+  const d = tint(top, DAM, .2), l = tint(top, '#ffffff', .5)
+  if (kieu === 'soc') for (let q = y + 38; q < hy; q += 25) path(c, `M-60 ${q - 3}Q0 ${q + 9} 60 ${q - 3}`, null, l, 6)
+  if (kieu === 'len') { alpha(c, .5, () => { for (let q = -36; q <= 36; q += 9) line(c, [[q, hy - 6], [q, hy + 18]], d, 1.8); path(c, `M-56 ${hy - 9}Q0 ${hy} 56 ${hy - 9}`, null, d, 2) }); alpha(c, .28, () => { for (const q of [-19, 0, 19]) for (let z = y + 34; z < hy - 22; z += 15) path(c, `M${q - 4} ${z}l4 6l4 -6`, null, d, 2.2) }) }
+  if (kieu === 'khoac') { path(c, `M-15 ${y - 12}L-9 ${hy + 24}H9L15 ${y - 12}z`, o.collar && o.collar !== top ? o.collar : '#fbf3e4'); for (const s of [-1, 1]) path(c, `M${s * 16} ${y - 12}Q${s * 14} ${y + 50} ${s * 9} ${hy + 24}`, null, d, 3.4); for (let q = y + 58; q < hy; q += 27) ell(c, -14.5, q, 2.8, 2.8, l) }
+  if (kieu === 'somi') { line(c, [[0, y], [0, hy + 20]], d, 2); for (let q = y + 30; q < hy; q += 23) ell(c, 4, q, 2.1, 2.1, l); path(c, `M17 ${y + 42}h17v14q-8.500 7 -17 0z`, null, d, 2) }
+  if (kieu === 'hoodie') { path(c, `M-25 ${hy - 40}H25L31 ${hy - 4}H-31z`, tint(top, DAM, .1), d, 2); for (const s of [-1, 1]) { line(c, [[s * 8, y + 13], [s * 9, y + 44]], l, 2.6); ell(c, s * 9, y + 46, 2.4, 3.4, l) } }
 }
 function person(c, o, t) {
-  const { x, y, s = 1, sit = false, lean = 0, tilt = 0, big = 1 } = o, top = o.top ?? C.mustard, bot = o.bottom ?? C.blueD, br = Math.sin(t * 1.7 + (o.seed ?? 0)) * 1.6
-  const hipY = sit ? 0 : -168 + (o.bob ?? 0), shY = hipY - 134 + br, skin = o.skin ?? C.skin
+  const { x, y, s = 1, sit = false, lean = 0, tilt = 0 } = o, big = (o.big ?? 1) * ((o.big ?? 1) > 1.1 ? 1 : .93), top = o.top ?? C.mustard, bot = o.bottom ?? C.blueD, br = Math.sin(t * 1.7 + (o.seed ?? 0)) * 1.6, m = laNam(o), be = (o.big ?? 1) > 1.1
+  const hipY = sit ? 0 : -168 + (o.bob ?? 0), shY = hipY - 134 + br, skin = o.skin ?? C.skin, skinD = o.skinD ?? C.skinD, sw = be ? 42 : m ? 49 : 41, ew = be ? 38 : m ? 41 : 32, hw = be ? 40 : m ? 41 : 39
   at(c, x, y, Array.isArray(s) ? s : [s * (o.flip ? -1 : 1), s], () => {
-    const feet = o.feet ?? [[-20, 0], [20, 0]]
+    const feet = o.feet ?? [[-19, 0], [19, 0]], k = o.turn ? Math.sign(o.turn) : 0, chan = o.dress ? o.legs ?? skin : bot
     if (!sit) feet.forEach((f, i) => {
-      const e = limb(c, [i ? 17 : -17, hipY - 4], [f[0], f[1] - 12], o.feet ? 80 : 78.3, o.feet ? 80.5 : 78.3, (o.knee ?? -1) * Math.sign(o.turn || .001), 29, o.legs ?? (o.dress ? skin : bot))
-      const k = o.turn ? Math.sign(o.turn) : 0
-      at(c, e[0] + k * 9 + (k ? 0 : (i ? 5 : -5)), e[1] + 6, [k < 0 ? -1 : 1, 1], () => path(c, 'M-21 9C-23 -6 -12 -15 0 -13C10 -8 25 -6 26 5Q26 10 20 10H-16Q-20 10 -21 9z', o.shoes ?? '#5a3a30'))
+      const r = o.feet ? 80 : 78.3, [e, h] = bend2([i ? 18 : -18, hipY - 4], [f[0], f[1] - 12], r, r, (o.knee ?? -1) * Math.sign(o.turn || .001)), col = i ? chan : tint(chan, DAM, .1)
+      const g = o.dress ? h : lerp2(e, h, .9); if (!o.dress) line(c, [lerp2(e, h, .7), h], skin, 12)
+      at(c, h[0] + k * 8 + (k ? 0 : (i ? 4 : -4)), h[1] + 6, [k < 0 ? -1 : k ? 1 : i ? 1 : -1, 1], () => { const giay = o.shoes ?? ['#5a3a30', '#f4efe4', '#3b4450', '#8c4f3c'][so(o) % 4]; path(c, k ? 'M-17 8C-20 -8 -10 -15 0 -12C9 -6 24 -5 26 8z' : 'M-15 8C-17 -7 -10 -14 0 -13C10 -12 18 -4 19 8z', giay); rect(c, k ? -18 : -16, 5, k ? 45 : 36, 6, giay === '#f4efe4' ? '#cdbfa9' : '#f1e7d6', 3); if (!o.dress) alpha(c, .6, () => line(c, [[0, -7], [8, -3]], '#fff', 1.6)) })
+      tube(c, [i ? 18 : -18, hipY - 4], e, g, o.dress ? [27, 20, 13] : m ? [38, 28, 23] : [36, 25, 19], col)
+      if (!o.dress) alpha(c, .2, () => { path(c, `M${e[0] - 9} ${e[1] - 3}q8 5 16 0`, null, DAM, 1.8); line(c, [[g[0] - 9, g[1] - 5], [g[0] + 9, g[1] - 5]], DAM, 1.6) })
     })
     c.save(); c.translate(0, hipY); c.rotate(lean); c.translate(0, -hipY)
-    const hands = o.hands ?? [[-60, 150], [60, 150]], sh = [[-41, shY + 16], [41, shY + 16]]
-    const arm = i => { const hd = Math.hypot(hands[i][0] - sh[i][0], hands[i][1] - 16), rc = o.reach ?? (hd > 128 && !o.elbow ? hd / 2 + 1 : 72), h = limb(c, sh[i], [hands[i][0], shY + hands[i][1]], rc, rc, o.elbow?.[i], 25, i ^ (o.near ?? 1) ? tint(top, '#2a2020', .13) : top, undefined, o.elbow ? 0 : i ? 1 : -1); ell(c, h[0], h[1], 13.5, 13.5, skin); return h }
+    const hands = o.hands ?? [[-60, 150], [60, 150]], sx = sw - (m ? 14 : 12), sh = [[-sx, shY + 17], [sx, shY + 17]]
+    const arm = i => { const hd = Math.hypot(hands[i][0] - sh[i][0], hands[i][1] - 17), di = o.feet && o.elbow, rc = o.cam === i ? [60, 73] : o.reach ?? (di ? hd / 2 + 3 : hd > 128 && !o.elbow ? hd / 2 + 1.5 : sit ? clamp(hd / 2 + 14, 44, 72) : 72); return sleeve(c, sh[i], [hands[i][0], shY + hands[i][1]], rc, di && k ? k : o.elbow?.[i], o.elbow ? 0 : i ? 1 : -1, i, i ^ (o.near ?? 1) ? tint(top, DAM, .12) : top, skin, o) }
     if (o.hair === 'long') at(c, 0, shY - 56, big, () => head(c, o, t, true), tilt)
-    const far = (o.near ?? 1) ? 0 : 1
+    const far = (o.near ?? 1) ? 0 : 1, kieu = o.rear ? 'tron' : o.ao ?? (o.dress && (o.dress > 80 || top === bot) ? 'tron' : AO[m ? 'nam' : 'nu'][so(o) % 5])
+    if (kieu === 'hoodie') path(c, `M-34 ${shY + 8}C-40 ${shY - 26} 40 ${shY - 26} 34 ${shY + 8}z`, tint(top, DAM, .24))
     if (!o.front) arm(far)
-    if (o.dress) path(c, `M-34 ${hipY - 20}Q0 ${hipY - 34} 34 ${hipY - 20}L${o.dress} ${hipY + (o.hem ?? 88)}Q0 ${hipY + (o.hem ?? 88) + 14} ${-o.dress} ${hipY + (o.hem ?? 88)}z`, bot)
-    path(c, `M-26 ${shY - 6}C-52 ${shY - 2} -56 ${shY + 16} -52 ${shY + 40}C-46 ${hipY - 60} -40 ${hipY - 30} -42 ${hipY + 6}Q0 ${hipY + 18} 42 ${hipY + 6}C40 ${hipY - 30} 46 ${hipY - 60} 52 ${shY + 40}C56 ${shY + 16} 52 ${shY - 2} 26 ${shY - 6}z`, top)
-    alpha(c, .13, () => path(c, `M52 ${shY + 34}C46 ${hipY - 60} 40 ${hipY - 30} 42 ${hipY + 6}Q26 ${hipY + 14} 14 ${hipY + 13}C30 ${hipY - 40} 28 ${shY + 60} 52 ${shY + 34}z`, '#1c1012'))
-    alpha(c, .16, () => path(c, `M-26 ${shY - 6}C-52 ${shY - 2} -56 ${shY + 16} -52 ${shY + 40}C-46 ${hipY - 60} -40 ${hipY - 30} -42 ${hipY + 6}L-30 ${hipY + 10}C-28 ${hipY - 50} -38 ${shY + 40} -10 ${shY}z`, '#fff6dc'))
+    if (o.dress) { const D = o.dress, H = hipY + (o.hem ?? 88), w = Math.sin(t * 1.4 + (o.seed ?? 0)) * 2.5; path(c, `M${-ew + 1} ${hipY - 32}H${ew - 1}C${ew + 14} ${hipY - 8} ${D * .9} ${hipY + 26} ${D + w} ${H}Q${D * .5 + w} ${H + 14} ${w} ${H + 8}Q${-D * .5 + w} ${H + 15} ${-D + w} ${H}C${-D * .9} ${hipY + 26} ${-ew - 14} ${hipY - 8} ${-ew + 1} ${hipY - 32}z`, vgrad(c, hipY - 30, H + 10, bot, tint(bot, DAM, .12))); alpha(c, .22, () => path(c, `M-16 ${hipY}Q${-D * .5} ${hipY + 44} ${-D * .52 + w} ${H + 8}M4 ${hipY + 4}Q6 ${hipY + 50} ${2 + w} ${H + 6}M20 ${hipY}Q${D * .5} ${hipY + 44} ${D * .52 + w} ${H + 8}`, null, DAM, 2.4)) }
+    path(c, `M${m ? -13 : -10} ${shY - 34}V${shY - 8}Q0 ${shY + 18} ${m ? 13 : 10} ${shY - 8}V${shY - 34}z`, vgrad(c, shY - 30, shY + 6, skinD, skin))
+    const lung = hipY - 46, than = `M-15 ${shY - 11}C-30 ${shY - 6} ${-sw + 3} ${shY - 4} ${-sw} ${shY + 20}C${-sw + 1} ${shY + 50} ${-ew} ${lung - 24} ${-ew} ${lung}C${-ew} ${lung + 20} ${-hw} ${hipY - 14} ${-hw} ${hipY + 6}Q0 ${hipY + 17} ${hw} ${hipY + 6}C${hw} ${hipY - 14} ${ew} ${lung + 20} ${ew} ${lung}C${ew} ${lung - 24} ${sw - 1} ${shY + 50} ${sw} ${shY + 20}C${sw - 3} ${shY - 4} 30 ${shY - 6} 15 ${shY - 11}Q0 ${shY + 13} -15 ${shY - 11}z`
+    path(c, than, top); c.save(); c.clip(new Path2D(than)); outfit(c, o, kieu, top, shY, hipY)
+    const g = c.createLinearGradient(-sw, 0, sw, 0); g.addColorStop(0, 'rgba(255,244,222,.2)'); g.addColorStop(.35, 'rgba(255,244,222,0)'); g.addColorStop(.62, 'rgba(42,20,24,0)'); g.addColorStop(1, 'rgba(42,20,24,.24)'); c.fillStyle = g; c.fillRect(-60, shY - 14, 120, 170)
+    alpha(c, .2, () => path(c, `M${-ew + 2} ${lung + 4}q12 9 22 6M${ew - 2} ${lung - 4}q-12 11 -24 7M${ew - 3} ${lung + 12}q-10 6 -17 4`, null, DAM, 2.2)); c.restore()
     if (o.chest) o.chest(c, shY, hipY)
+    if (!o.rear) { const cc = o.collar ?? tint(top, '#ffffff', .24); if (o.collar || kieu === 'somi') for (const q of [-1, 1]) path(c, `M${q * 14} ${shY - 14}Q${q * 10} ${shY - 2} 0 ${shY + 5}L${q * 10} ${shY + 18}L${q * 23} ${shY - 5}z`, cc, tint(cc, DAM, .16), 1.2); else path(c, `M-16 ${shY - 12}Q0 ${shY + 13} 16 ${shY - 12}`, null, kieu === 'khoac' ? '#efe3cd' : cc, 5.5) }
     at(c, 0, shY - 56, big, () => { c.translate(0, big > 1 ? 6 : 0); head(c, o, t) }, tilt)
-    path(c, `M-20 ${shY - 8}Q0 ${shY + 8} 20 ${shY - 8}L24 ${shY + 1}Q0 ${shY + 20} -24 ${shY + 1}z`, o.collar ?? tint(top, '#ffffff', .22))
     if (o.scarf) o.scarf(c, shY)
     if (o.front) arm(far)
     const h = arm(1 - far)
@@ -290,7 +378,7 @@ function person(c, o, t) {
     c.restore()
   })
 }
-const walk = (ph, st = 44) => ({ feet: [[Math.sin(ph) * st, -Math.max(0, Math.cos(ph)) * 22], [-Math.sin(ph) * st, -Math.max(0, -Math.cos(ph)) * 22]], bob: -Math.abs(Math.cos(ph)) * 6, hands: [[-Math.sin(ph) * 40 - 8, 138], [Math.sin(ph) * 40 + 8, 138]], elbow: [1, 1] })
+const walk = (ph, st = 44) => ({ feet: [[Math.sin(ph) * st, -Math.max(0, Math.cos(ph)) * 22], [-Math.sin(ph) * st, -Math.max(0, -Math.cos(ph)) * 22]], bob: -Math.abs(Math.cos(ph)) * 6, hands: [[-Math.sin(ph) * 30 - 32, 136], [Math.sin(ph) * 30 + 32, 136]], elbow: [1, 1] })
 const NHI = { hair: 'bob', band: C.cream, top: C.mustard, bottom: '#3f6470', dress: 60, legs: C.skin, seed: 1, shoes: C.clayD }
 const ANH = { hair: 'short', top: C.blue, bottom: '#3a3f4c', seed: 5, glasses: true, collar: C.cream, shoes: '#2f2a2c' }
 
@@ -333,15 +421,18 @@ function windowArch(c, x, y, w, h, t, day, f = 1) {
   c.strokeStyle = 'rgba(10,20,22,.28)'; c.lineWidth = 16 * f; archPath(c, x, y, w, h); c.stroke(); c.restore()
 }
 /* Phòng của Nhi: một phòng duy nhất, mọi cảnh trong nhà đều ở đây. */
+/* chỗ các hình và bong bóng của cảnh sẽ chiếm: tranh treo tường nằm dưới thì ẩn cả cảnh */
+let VAT = []
+const trong = (x0, y0, x1, y1) => !VAT.some(b => b[0] < x1 && b[2] > x0 && b[1] < y1 && b[3] > y0)
 function room(c, t, day, { wx = 620, wy = 90, ww = 760, wh = 560, lamp = 0 } = {}) {
   const wall = byDay(day, '#cddbce', '#c4dbe1', '#6a4037', '#1b3138'), low = byDay(day, '#b4c7b8', '#a7c5cd', '#4b2b26', '#13242a')
   c.fillStyle = vgrad(c, 0, H, wall, tint(wall, low, .7)); c.fillRect(0, 0, W, H)
   glow(c, wx + ww / 2, wy + wh * .55, 900, byDay(day, '#fff6d6', '#ffffff', '#e08a55', '#3f6d76'), .42)
   // kệ sách và tranh
-  rect(c, 96, 330, 380, 14, byDay(day, '#a97a55', '#a97a55', '#8a4f37', '#3c4a48'), 4)
+  if (trong(96, 215, 476, 344)) { rect(c, 96, 330, 380, 14, byDay(day, '#a97a55', '#a97a55', '#8a4f37', '#3c4a48'), 4)
   ;['#c8563f', '#44707f', '#dca94b', '#4f9a72', '#f3ead6', '#a9603d', '#5f8ea3'].forEach((k, i) => rect(c, 120 + i * 27, 330 - 78 - rnd(i + 3) * 34, 22, 78 + rnd(i + 3) * 34, tint(k, wall, .18 + day[3] * .45), 3))
-  alpha(c, 1 - day[3] * .5, () => thing(c, '03', 408, 331, 1.25))
-  at(c, 1660, 260, 1, () => { rect(c, -105, -130, 210, 250, byDay(day, '#f7f2e4', '#f7f2e4', '#8a4f37', '#33474a'), 6); rect(c, -86, -111, 172, 212, byDay(day, '#e9c9a4', '#f0d9b5', '#a8603f', '#22383d'), 3); ell(c, 24, -34, 34, 34, tint(C.clay, wall, day[3] * .6)); path(c, 'M-86 60Q-30 6 20 48T86 34V101H-86z', tint(C.glazeD, wall, .15 + day[3] * .5)) })
+  alpha(c, 1 - day[3] * .5, () => thing(c, '03', 408, 331, 1.25)) }
+  if (trong(1555, 130, 1765, 380)) at(c, 1660, 260, 1, () => { rect(c, -105, -130, 210, 250, byDay(day, '#f7f2e4', '#f7f2e4', '#8a4f37', '#33474a'), 6); rect(c, -86, -111, 172, 212, byDay(day, '#e9c9a4', '#f0d9b5', '#a8603f', '#22383d'), 3); ell(c, 24, -34, 34, 34, tint(C.clay, wall, day[3] * .6)); path(c, 'M-86 60Q-30 6 20 48T86 34V101H-86z', tint(C.glazeD, wall, .15 + day[3] * .5)) })
   windowArch(c, wx, wy, ww, wh, t, day)
   rect(c, wx - 60, wy + wh, ww + 120, 24, byDay(day, '#f4f1e4', '#f7f7f1', '#7a4530', '#2b444a'), 5)
   alpha(c, .16, () => rect(c, wx - 50, wy + wh + 24, ww + 100, 16, '#0c1715', 4))
@@ -443,7 +534,7 @@ function market(c, t) {
   const n = { ...NHI, x: 960, y: 1010, s: 1.62, turn: kf(t, [[6, -.7], [7, -.6], [7.6, .35], [9.2, .15]]), tilt: kf(t, [[7.4, 0], [7.9, .1], [9.4, .06], [10, -.08]]), lean: kf(t, [[7.4, 0], [8.3, .09], [9.2, 0]]), eyes: t > 9.5 && t < 10.7 ? 'happy' : 'open', mouth: t > 9.4 ? 'laugh' : t > 7.7 ? 'o' : 'small', gaze: t > 7.6 ? [3, 4 - got * 2] : [-3, 3] }
   n.hands = [reach(n, mix(850, 860, got), mix(740, 760, got)), reach(n, kf(t, [[7.7, 1080], [8.3, 1080], [9.2, 1142]]), kf(t, [[7.7, 800], [8.3, 690], [9.2, 568]]))]
   person(c, n, t)
-  if (t > 8.3) { cup(c, cx, cy + 40, 2.3, { rot: Math.sin(t * 2.5) * .05, tail: Math.sin(t * 8) * .3 * seg(t, 9.5, 10) }); const h = n.hands[1]; ell(c, n.x + h[0] * 1.62 + 6, cy + 8, 20, 16, C.skin) }
+  if (t > 8.3) { cup(c, cx, cy + 40, 2.3, { rot: Math.sin(t * 2.5) * .05, tail: Math.sin(t * 8) * .3 * seg(t, 9.5, 10) }); const h = n.hands[1]; nam(c, n.x + h[0] * 1.62 + 6, cy + 8, 20, 0) }
   spark(c, 1120, 530, 120, seg(t, 9.35, 10.1))
   c.fillStyle = vgrad(c, 718, H, '#a9603d', '#4b2a22'); c.fillRect(-40, 718, W + 80, 420); rect(c, -40, 706, W + 80, 20, '#cf9266')
   for (const [id, x, s] of [['10', 210, 2.2], ['01', 400, 2.5], ['12', 600, 2.1], ['08', 770, 2], ['04', 1250, 2.4], ['07', 1440, 2.1], ['05', 1640, 2.1], ['02', 1820, 1.9]]) thing(c, id, x, 716, s)
@@ -469,7 +560,7 @@ function visit(c, t) {
   at(c, 955, 800, 1.5, () => { path(c, 'M-26 -46H26L20 0H-20z', C.clay); rect(c, -30, -52, 60, 13, C.clayD, 3); path(c, `M0 -52C-4 ${-74 - bloom * 14} 4 ${-90 - bloom * 26} 0 ${-100 - bloom * 34}`, null, C.glazeD, 5); path(c, 'M0 -70q-30 -4 -34 -26q28 -2 34 26M0 -62q26 -2 32 -22q-26 -4 -32 22', C.glaze); at(c, 0, -102 - bloom * 34, .35 + bloom * .75, () => { for (let i = 0; i < 6; i++) { const q = i / 6 * TAU + .2; ell(c, Math.cos(q) * 17 * bloom, Math.sin(q) * 17 * bloom, 13, 11, C.rose, q) } ell(c, 0, 0, 9, 9, C.mustard) }) })
   if (held < 1) shadow(c, kx, ky + 4, 60 * (1 - held))
   cup(c, kx, ky, 2.5, { rot: held * kf(t, [[13.3, 0], [14.2, -.18], [15.2, .16], [16.2, 0]]), tail: Math.sin(t * 9) * .35 * seg(t, 16, 16.4) })
-  if (held > .1) for (const h of a.hands) ell(c, a.x + h[0] * a.s, a.y - 134 * a.s + h[1] * a.s, 26, 24, C.skin)
+  if (held > .1) a.hands.forEach((h, i) => nam(c, a.x + h[0] * a.s, a.y - 134 * a.s + h[1] * a.s, 24, i))
   thing(c, '10', 1500, 800, 1.6); steam(c, 1500, 690, .7, t, .8)
   const fb = pop(t, 16.45) * (1 - io(seg(t, 23.3, 23.6))), hop = seg(t, 21.9, 22.9)
   const cb = pop(t, 20.75) * (1 - io(seg(t, 23.4, 23.7)))
@@ -495,11 +586,11 @@ function wayHome(c, t) {
 }
 /* 9 · điện thoại buổi tối */
 function phoneNight(c, t) {
-  const day = blend('evening', 'night', .8); cam(c, 960, 540, kf(t, [[41, 1.06], [46.1, 1.14]])); room(c, t, day, { lamp: 1, wx: 420, ww: 720, wy: 70, wh: 540 })
+  const day = blend('evening', 'night', .8); cam(c, 960, 540, kf(t, [[41, 1.06], [46.1, 1.14]])); VAT = [[0, 0, W, H]]; room(c, t, day, { lamp: 1, wx: 420, ww: 720, wy: 70, wh: 540 }); VAT = []
   const n = { ...NHI, top: '#c98a7a', sit: true, x: 980, y: 930, s: 2.05, turn: -.12, tilt: .07 + Math.sin(t * 1.1) * .02, gaze: [-1, 5], mouth: t > 43.6 ? 'laugh' : 'smile', eyes: t > 44.2 && t < 45.4 ? 'happy' : 'open' }
   n.hands = [reach(n, 925 + Math.sin(t * 14) * 3, 742), reach(n, 1010, 748)]; n.elbow = [1, -1]
   person(c, n, t); glow(c, 968, 680, 230, '#cfeaf2', .16); table(c, day)
-  thing(c, '09', 968, 792, 1.55, -.12); for (const h of n.hands) ell(c, n.x + h[0] * n.s, n.y - 134 * n.s + h[1] * n.s + 4, 25, 23, C.skin)
+  thing(c, '09', 968, 792, 1.55, -.12); n.hands.forEach((h, i) => nam(c, n.x + h[0] * n.s, n.y - 134 * n.s + h[1] * n.s + 4, 24, i))
   cup(c, 1290, 802, 2.3); steam(c, 1290, 690, .8, t)
   ;['duck', 'tent', 'sock', 'noodle', 'cloud', 'talk'].forEach((k, i) => { const a = 41.6 + i * .62, l = t - a; if (l < 0) return; const p = out(seg(l, 0, .7)), sd = i % 2 ? 1 : -1; bubble(c, mix(968, 960 + sd * (330 + (i >> 1) * 150), p), mix(690, 470 - (i >> 1) * 125, p) + Math.sin(t * 1.4 + i) * 7, 92, pop(t, a, .5), q => at(q, 0, 0, .85, z => ICON[k](z, t)), { tail: [-sd * .8, 1.2] }) })
 }
@@ -520,7 +611,7 @@ function dock(c, t) {
 function ask(c, t) {
   const day = blend('evening', 'night', .15); cam(c, 960, 560, kf(t, [[53.4, 1.2], [56.4, 1.36]])); room(c, t, day, { wx: 560, ww: 800, wy: 70, wh: 540 })
   const n = { ...NHI, sit: true, x: 960, y: 925, s: 2.1, turn: kf(t, [[53.5, .4], [54.5, 0]]), gaze: t > 54.4 ? [0, 0] : [3, 3], tilt: kf(t, [[54, 0], [55.4, .09]]), mouth: 'small', eyes: 'open' }
-  n.hands = [reach(n, 905, 770), reach(n, 1030, 770)]; person(c, n, t); table(c, day); steam(c, 965, 690, .9, t); cup(c, 965, 810, 2.7); for (const h of n.hands) ell(c, n.x + h[0] * n.s, n.y - 134 * n.s + h[1] * n.s, 26, 24, C.skin)
+  n.hands = [reach(n, 905, 770), reach(n, 1030, 770)]; person(c, n, t); table(c, day); steam(c, 965, 690, .9, t); cup(c, 965, 810, 2.7); n.hands.forEach((h, i) => nam(c, n.x + h[0] * n.s, n.y - 134 * n.s + h[1] * n.s, 25, i))
 }
 /* 12 · khi người ấy rời đi */
 function leaving(c, t) {
@@ -541,7 +632,7 @@ function leaving(c, t) {
 function hug(c, t) {
   const day = blend('morning', 'noon', .3); cam(c, 960, 520, kf(t, [[62.4, 1.12], [64.9, 1.24]])); room(c, t, day, { wx: 560, ww: 800, wy: 60, wh: 560 })
   const n = { ...NHI, sit: true, x: 960, y: 960, s: 2.35, turn: -.1, tilt: kf(t, [[62.6, 0], [64, -.1]]), eyes: t > 63.3 ? 'closed' : 'open', gaze: [0, 5], mouth: 'smile', blush: 1.3 }
-  n.hands = [reach(n, 900, 705), reach(n, 1016, 705)]; person(c, n, t); table(c, day, 830); steam(c, 960, 640, .9, t); cup(c, 960, 752, 2.5); for (const s of [-1, 1]) ell(c, 960 + s * 58, 706, 29, 27, C.skin)
+  n.hands = [reach(n, 900, 705), reach(n, 1016, 705)]; n.reach = 33; person(c, n, t); table(c, day, 830); steam(c, 960, 640, .9, t); cup(c, 960, 752, 2.5); for (const i of [0, 1]) nam(c, 960 + (i ? 62 : -62), 712, 28, i)
 }
 function painting(c, t) {
   const day = DAY.noon; cam(c, 1000, 540, kf(t, [[64.6, 1.04], [67.2, 1.1]])); room(c, t, day, { wx: 120, ww: 560, wy: 80, wh: 540 })
@@ -554,11 +645,11 @@ function painting(c, t) {
 }
 /* 14 · bạn cũ gọi */
 function call(c, t) {
-  const day = blend('evening', 'evening', 0); cam(c, 930, 540, kf(t, [[67, 1.02], [70.8, 1.12]])); room(c, t, day, { lamp: .7, wx: 420, ww: 720, wy: 70, wh: 540 })
+  const day = blend('evening', 'evening', 0); cam(c, 930, 540, kf(t, [[67, 1.02], [70.8, 1.12]])); VAT = [[1500, 0, W, H]]; room(c, t, day, { lamp: .7, wx: 420, ww: 720, wy: 70, wh: 540 }); VAT = []
   const up = io(seg(t, 68, 68.8)), n = { ...NHI, sit: true, x: 820, y: 920, s: 2, turn: kf(t, [[67.2, .1], [67.7, .6], [69, .25]]), gaze: t < 68.6 ? [3, 5] : undefined, tilt: kf(t, [[68, 0], [68.9, .12]]), mouth: t > 68.9 ? (t % 1.4 < .7 ? 'laugh' : 'talk') : t > 67.6 ? 'o' : 'small', eyes: t > 69.2 ? 'happy' : 'open' }
   const px = mix(1090, 914, up), py = mix(792, 630, up); n.hands = [reach(n, 720, 794), reach(n, t < 68 ? mix(960, 1080, seg(t, 67.6, 68)) : px, t < 68 ? 790 : py - 30)]
   person(c, n, t); table(c, day); const ring = t < 68 ? Math.sin(t * 60) * 5 : 0
-  thing(c, '09', px + ring, py + 8, mix(1.5, 1.15, up), mix(-.05, -.25, up)); if (up > .3) ell(c, n.x + n.hands[1][0] * 2, n.y - 268 + n.hands[1][1] * 2, 27, 25, C.skin)
+  thing(c, '09', px + ring, py + 8, mix(1.5, 1.15, up), mix(-.05, -.25, up)); if (up > .3) nam(c, n.x + n.hands[1][0] * 2, n.y - 268 + n.hands[1][1] * 2, 25, 0)
   if (t < 68.1) for (let i = 0; i < 3; i++) { const l = (t * 1.6 + i / 3) % 1; alpha(c, 1 - l, () => { c.beginPath(); c.arc(1090, 720, 90 + l * 80, -2.1, -1.04); c.strokeStyle = '#ffe1a6'; c.lineWidth = 7; c.stroke() }) }
   bubble(c, 1330, 300, 190, pop(t, 68.7), k => { k.save(); k.beginPath(); k.ellipse(0, 0, 165, 140, 0, 0, TAU); k.clip(); person(k, { sit: true, x: 0, y: 208, s: 1.22, hair: 'bun', top: C.glaze, seed: 9, turn: -.3, mouth: t % 1.4 < .7 ? 'talk' : 'laugh', eyes: 'happy', hands: [[-60, 150], [52, -30]] }, t); k.restore() }, { tail: [-1.15, .8] })
 }
@@ -604,7 +695,7 @@ function doors(c, t) {
   const hx = sx + 114 * who.s, hy = 850 - 196 * who.s + w.bob; n.hands = [reach(n, hx - 30, hy), reach(n, hx + 6, hy + 6)]; n.elbow = undefined
   shadow(c, sx, 858, 120, .25); person(c, n, t)
   const wob = Math.sin(t * 6.4) * (.012 + tired * .035); at(c, hx + 6, hy + 12, who.s * .92, () => { for (let i = 0; i < Math.ceil(load); i++) { const p = i < Math.floor(load) ? 1 : load % 1, bw = 132 - (i % 2) * 18; at(c, wob * i * 70, -i * 72 - (1 - p) * 260, 1, () => alpha(c, p, () => { const k = ['#c8744a', '#5f8ea3', '#dca94b', '#4f9a72', '#a9603d'][i]; rect(c, -bw / 2, -70, bw, 70, k, 6); rect(c, -bw / 2, -70, bw, 18, tint(k, '#ffffff', .2), 6); rect(c, -9, -70, 18, 70, tint(k, '#ffffff', .42)) }), wob * i) } })
-  ell(c, hx + 4, hy + 10, 19, 17, C.skin)
+  nam(c, hx + 4, hy + 10, 17, 0)
   if (age === 4) at(c, sx - 34, 850 - 250 * 1.36 + w.bob, 1, () => { path(c, 'M-34 -30Q-60 20 -20 48Q30 56 40 14Q30 -30 -34 -30z', C.rose); ell(c, -8, -30, 30, 29, C.skin); path(c, 'M-34 -40Q-10 -70 18 -42Q-6 -50 -34 -40z', C.hair); path(c, 'M-20 -28q5 4 10 0M0 -28q5 4 10 0', null, C.ink, 2.6) }, .1)
   DOORS.forEach((d, i) => { const x = edge(i); if (x < -260 || x > W + 260) return; const k = tint(walls[i + 1], '#3a2320', .55); rect(c, x - 118, -20, 236, 880, k); rect(c, x - 118, -20, 22, 880, tint(k, '#ffffff', .18)); rect(c, x + 92, -20, 26, 880, tint(k, '#000000', .22)); rect(c, x - 140, 842, 280, 34, tint(k, '#000000', .2), 5) })
 }
@@ -666,7 +757,7 @@ function pause(c, t) {
   const hx = mix(960, 1290, d), hy = mix(mix(545, 470, p), 762, d) - Math.sin(d * Math.PI) * 60
   n.hands = d < 1 ? [reach(n, d > 0 ? mix(860, 800, d) : hx - 112, d > 0 ? mix(560, 794, d) : hy + 40), reach(n, hx + (d > 0 ? mix(112, -20, d) : 112), hy + (d > 0 ? mix(40, 0, d) : 40))] : [reach(n, mix(800, 900, seg(t, 132.5, 133)), 790), reach(n, mix(1270, 1030, io(seg(t, 132.5, 133.1))), 790)]
   person(c, n, t); table(c, day); at(c, hx, hy + (d >= 1 ? 26 : 26 * d), 2.05, () => phones(c, 8), d * .1); cup(c, 660, 804, 2.4); steam(c, 660, 690, .8, t)
-  if (d < 1) for (const h of n.hands) ell(c, n.x + h[0] * n.s, n.y - 134 * n.s + h[1] * n.s, 26, 24, C.skin)
+  if (d < 1) n.hands.forEach((h, i) => nam(c, n.x + h[0] * n.s, n.y - 134 * n.s + h[1] * n.s, 25, i))
 }
 /* 27 · nhân vật hư cấu: sách dựng hình */
 const cutout = (() => { const m = {}; return (c, key, x, y, s, rot, fn) => { if (!m[key]) { const a = document.createElement('canvas'), b = document.createElement('canvas'); a.width = b.width = 460; a.height = b.height = 720; const p = a.getContext('2d'); p.translate(230, 690); fn(p); const q = b.getContext('2d'); for (let i = 0; i < 20; i++) q.drawImage(a, Math.cos(i / 20 * TAU) * 11, Math.sin(i / 20 * TAU) * 11); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#fffdf5'; q.fillRect(0, 0, 460, 720); q.globalCompositeOperation = 'source-over'; q.drawImage(a, 0, 0); m[key] = b } at(c, x, y, s, () => c.drawImage(m[key], -230, -690), rot) } })()
@@ -688,7 +779,7 @@ function help(c, t) {
   for (const x of [600, 1310]) { rect(c, x - 100, 640, 200, 330, C.glazeD, 40) }
   const d = { sit: true, x: 1310, y: 915, s: 1.9, hair: 'bun', top: '#f8f6ee', seed: 4, turn: -.5, mouth: t > 144.4 ? 'talk' : 'smile', tilt: kf(t, [[142, 0], [143, .07], [145, .02]]), near: 0, collar: C.blue, chest: (k, sy, hy) => { path(k, `M-14 ${sy + 2}L0 ${sy + 40}L14 ${sy + 2}z`, C.blue); path(k, `M0 ${sy + 40}V${hy}`, null, '#d5d2c6', 3); rect(k, 14, sy + 62, 24, 26, '#e6e3d8', 3) } }
   const n = { sit: true, x: 600, y: 915, s: 1.9, hair: 'long', top: C.blue, seed: 2, turn: .5, mouth: t > 145.2 ? 'smile' : 'small', brow: -.6 * (1 - p), gaze: p < 1 ? [2, 4] : [3, 0], tilt: kf(t, [[142, .1], [145.4, 0]]) }
-  d.reach = 100; const kx = mix(1120, 850, p); d.hands = [reach(d, t < 145 ? kx + 60 : mix(910, 1150, io(seg(t, 145, 145.8))), 786), reach(d, 1420, 794)]; n.hands = [reach(n, 640, 794), reach(n, mix(730, 800, seg(t, 144.6, 145.2)), 790)]; person(c, n, t); person(c, d, t); table(c, day); thing(c, '08', 1000, 798, 1.35); steam(c, kx, 700, .8, t); at(c, kx, 806, 1.45, () => { path(c, 'M-34 -52H34V-14Q34 0 16 0H-16Q-34 0 -34 -14z', C.mustard); ell(c, 0, -52, 34, 7, C.cream) }); const h = d.hands[0], z = 1 - seg(t, 145.1, 145.5); ell(c, d.x + h[0] * d.s, d.y - 134 * d.s + h[1] * d.s, 25 * z, 23 * z, C.skin)
+  d.reach = 100; const kx = mix(1120, 850, p); d.hands = [reach(d, t < 145 ? kx + 60 : mix(910, 1150, io(seg(t, 145, 145.8))), 786), reach(d, 1420, 794)]; n.hands = [reach(n, 640, 794), reach(n, mix(730, 800, seg(t, 144.6, 145.2)), 790)]; person(c, n, t); person(c, d, t); table(c, day); thing(c, '08', 1000, 798, 1.35); steam(c, kx, 700, .8, t); at(c, kx, 806, 1.45, () => { path(c, 'M-34 -52H34V-14Q34 0 16 0H-16Q-34 0 -34 -14z', C.mustard); ell(c, 0, -52, 34, 7, C.cream) }); const h = d.hands[0], z = 1 - seg(t, 145.1, 145.5); nam(c, d.x + h[0] * d.s, d.y - 134 * d.s + h[1] * d.s, 24 * z, 0)
 }
 function closing(c, t) {
   const q = io(seg(t, 148, 150.75)); cam(c, mix(960, 1020, q), mix(540, 610, q), mix(1, 1.5, q)); lakeFull(c, t, DAY.morning)
@@ -787,7 +878,7 @@ Object.assign(ICON, {
   invite: c => { rect(c, -34, -44, 68, 88, C.white, 4); rect(c, -27, -37, 54, 74, '#f6e3dc', 3); at(c, 0, -8, .42, () => P(c, HEART, C.red)); line(c, [[-16, 20], [16, 20]], C.mustard, 4); line(c, [[-10, 28], [10, 28]], C.mustard, 3) },
   cake: (c, t = 0) => { rect(c, -40, 4, 80, 36, C.rose, 6); rect(c, -28, -22, 56, 28, C.cream, 6); P(c, 'M-40 14q10 12 20 0t20 0t20 0t20 0V4H-40z', C.white); rect(c, -3, -40, 6, 18, C.blue); ell(c, 0, -45 + Math.sin(t * 9), 4.5, 7, '#ffc65c') },
   basket: c => { P(c, 'M-30 -6C-26 -50 26 -50 30 -6', null, C.woodD, 7); for (const [x, k] of [[-20, C.glaze], [2, C.red], [22, C.mustard]]) ell(c, x, -10, 15, 15, k); P(c, 'M-42 -6H42L32 40H-32z', '#c68f5a'); for (const y of [8, 22]) line(c, [[-36, y], [36, y]], '#a3703f', 4) },
-  baby: c => { P(c, 'M-34 6C-34 -14 34 -14 34 6C36 40 14 46 0 46S-36 40 -34 6z', C.sky); ell(c, 0, -16, 26, 25, C.skin); P(c, 'M-6 -40q8 -8 10 2', null, C.hair, 4); P(c, 'M-14 -14q5 4 10 0M4 -14q5 4 10 0', null, INK, 3); P(c, 'M-5 -3q5 4 10 0', null, '#8c3f35', 3); ell(c, -17, -6, 5, 3.5, '#eb9d84'); ell(c, 17, -6, 5, 3.5, '#eb9d84') },
+  baby: c => { P(c, 'M-34 6C-34 -14 34 -14 34 6C36 40 14 46 0 46S-36 40 -34 6z', '#f3cf8a'); ell(c, 0, -16, 26, 25, C.skin); P(c, 'M-6 -40q8 -8 10 2', null, C.hair, 4); P(c, 'M-14 -14q5 4 10 0M4 -14q5 4 10 0', null, INK, 3); P(c, 'M-5 -3q5 4 10 0', null, '#8c3f35', 3); ell(c, -17, -6, 5, 3.5, '#eb9d84'); ell(c, 17, -6, 5, 3.5, '#eb9d84') },
   bed: c => { rect(c, -48, -30, 10, 70, C.woodD, 4); rect(c, 38, -4, 10, 44, C.woodD, 4); rect(c, -40, 4, 80, 24, C.cream, 4); rect(c, -36, -10, 26, 16, C.white, 6); rect(c, -10, -6, 50, 32, C.blue, 8) },
   fish: (c, t = 0) => fish(c, 0, 0, .8, t), cat: (c, t = 0) => cat(c, -6, 8, .72, t),
   cup: (c, t = 0) => cup(c, -2, 42, 1.35, { tail: Math.sin(t * 5) * .2 }),
@@ -840,7 +931,7 @@ function shell(c, d, wall, low, floor, y = 830) { // tường + sàn gỗ
 const FLOOR = ['#c39468', '#c8996c', '#8b5138', '#3a3d3a']
 const lampGlow = (c, x, y, r, d, a = .5) => glow(c, x, y, r, '#ffcf7d', a * (.12 + d[2] * .7 + d[3]))
 function pendant(c, x, y, d, col = C.clay) { line(c, [[x, 0], [x, y]], byDay(d, '#5c5148', '#5c5148', '#2b1815', '#0c181b'), 4); path(c, `M${x - 60} ${y + 70}Q${x - 52} ${y + 2} ${x} ${y}Q${x + 52} ${y + 2} ${x + 60} ${y + 70}z`, col); ell(c, x, y + 72, 23, 10, '#ffe6a6'); lampGlow(c, x, y + 90, 420, d) }
-const frame = (c, x, y, s, d, icon, t) => at(c, x, y, s, () => { rect(c, -62, -62, 124, 124, byDay(d, '#f7f2e4', '#f7f2e4', '#a56a4c', '#33474a'), 5); rect(c, -50, -50, 100, 100, byDay(d, '#f0d9b5', '#f0d9b5', '#c98a5e', '#2a4248'), 2); alpha(c, 1 - d[3] * .45, () => at(c, 0, 0, .8, () => ICON[icon](c, 0))) })
+const frame = (c, x, y, s, d, icon, t) => trong(x - 62 * s, y - 62 * s, x + 62 * s, y + 62 * s) && at(c, x, y, s, () => { rect(c, -62, -62, 124, 124, byDay(d, '#f7f2e4', '#f7f2e4', '#a56a4c', '#33474a'), 5); rect(c, -50, -50, 100, 100, byDay(d, '#f0d9b5', '#f0d9b5', '#c98a5e', '#2a4248'), 2); alpha(c, 1 - d[3] * .45, () => at(c, 0, 0, .8, () => ICON[icon](c, 0))) })
 function plant(c, x, y, s, d, t) { at(c, x, y, s, () => { const g = byDay(d, C.glaze, C.glaze, '#3f6b4c', '#234a41'); for (const [a, l] of [[-1.05, 120], [-.55, 165], [-.1, 185], [.4, 170], [.95, 130]]) at(c, 0, -60, 1, () => path(c, `M0 0C-26 ${-l * .5} -18 ${-l * .85} 0 ${-l}C18 ${-l * .85} 26 ${-l * .5} 0 0z`, tint(g, '#ffffff', a > 0 ? .08 : 0)), a * .75 + Math.sin(t * .9 + a) * .02); path(c, 'M-38 -70H38L28 0H-28z', byDay(d, C.clay, C.clay, C.clayD, '#4c4038')) }) }
 function curtain(c, x, w, h, col) { for (let i = 0; i < 4; i++) { const q = x + i * w / 4; path(c, `M${q} 0h${w / 4 + 1}v${h}q${-w / 8} 22 ${-w / 4 - 1} 0z`, tint(col, '#1a0f0c', i % 2 ? .16 : 0)) } }
 const SET = {
@@ -858,7 +949,7 @@ const SET = {
     shell(c, d, ['#dfe6d6', '#e2ecea', '#7c5143', '#203a40'], ['#ccd6c4', '#cfdedd', '#5c372e', '#172b31'], FLOOR)
     alpha(c, .28, () => { for (let y = 380; y < 620; y += 48) for (let x = (y / 48 % 2) * 40 - 40; x < W; x += 80) rect(c, x + 2, y + 2, 76, 44, byDay(d, '#ffffff', '#ffffff', '#a9705a', '#3f6169'), 4) })
     windowArch(c, 1210, 120, 400, 330, t, d, .8)
-    rect(c, 180, 236, 700, 16, byDay(d, '#a97a55', '#a97a55', '#8a4f37', '#3c4a48'), 4); for (const [i, k] of ['pot', 'coffee', 'glass', 'bowl', 'sprout', 'cup'].entries()) alpha(c, 1 - d[3] * .4, () => at(c, 250 + i * 112, 190, .95, () => ICON[k](c, t)))
+    const ke = trong(180, 135, 880, 252); if (ke) rect(c, 180, 236, 700, 16, byDay(d, '#a97a55', '#a97a55', '#8a4f37', '#3c4a48'), 4); if (ke) for (const [i, k] of ['pot', 'coffee', 'glass', 'bowl', 'sprout', 'cup'].entries()) alpha(c, 1 - d[3] * .4, () => at(c, 250 + i * 112, 190, .95, () => ICON[k](c, t)))
     const w = byDay(d, '#8fb0a0', '#96bab2', '#5a3b35', '#29454a')
     rect(c, -20, 640, W + 40, 200, w); for (let i = 0; i < 7; i++) { rect(c, 20 + i * 275, 676, 250, 140, tint(w, '#ffffff', .12), 6); rect(c, 120 + i * 275, 694, 50, 9, C.mustardD, 4) }
     rect(c, -20, 612, W + 40, 32, byDay(d, '#f3e6cd', '#f5ead6', '#a87256', '#48605f'), 4)
@@ -889,8 +980,8 @@ const SET = {
   },
   clinic(c, t, d) {
     shell(c, d, ['#dcebe4', '#e2f0ec', '#8a6a5e', '#27454a'], ['#c8ddd4', '#cfe4de', '#6b4b43', '#1c343a'], ['#b5c1b8', '#bcc9c0', '#6d5048', '#2c4144'])
-    windowArch(c, 180, 110, 420, 400, t, d, .8); beam(c, 180, 110, 420, 400, t, d); rect(c, 760, 150, 230, 320, C.white, 8); for (let i = 0; i < 5; i++) for (let j = 0; j <= i; j++) rect(c, 875 - i * 18 + j * 36 - 11 + i * 1.5, 185 + i * 54, 24 - i * 4, 24 - i * 4, '#53686a', 3)
-    rect(c, 1130, 180, 250, 260, '#cfe3e6', 8); at(c, 1255, 310, 1.6, () => ICON.heart(c, t)); rect(c, 1500, 330, 300, 500, C.white, 10); rect(c, 1518, 350, 264, 150, '#dbeaea', 5); for (const i of [0, 1, 2]) at(c, 1570 + i * 80, 440, .7, () => ICON[['tube', 'pills', 'medic'][i]](c, t)); for (const y of [540, 630, 720]) { rect(c, 1518, y - 20, 264, 74, '#eef4ef', 5); rect(c, 1630, y + 10, 44, 9, '#9fb4b4', 4) } plant(c, 1420, 846, 1.1, d, t)
+    windowArch(c, 180, 110, 420, 400, t, d, .8); beam(c, 180, 110, 420, 400, t, d); const bang = trong(760, 150, 990, 470), tim = trong(1130, 180, 1380, 440); if (bang) rect(c, 760, 150, 230, 320, C.white, 8); if (bang) for (let i = 0; i < 5; i++) for (let j = 0; j <= i; j++) rect(c, 875 - i * 18 + j * 36 - 11 + i * 1.5, 185 + i * 54, 24 - i * 4, 24 - i * 4, '#53686a', 3)
+    if (tim) rect(c, 1130, 180, 250, 260, '#cfe3e6', 8); if (tim) at(c, 1255, 310, 1.6, () => ICON.heart(c, t)); rect(c, 1500, 330, 300, 500, C.white, 10); rect(c, 1518, 350, 264, 150, '#dbeaea', 5); for (const i of [0, 1, 2]) at(c, 1570 + i * 80, 440, .7, () => ICON[['tube', 'pills', 'medic'][i]](c, t)); for (const y of [540, 630, 720]) { rect(c, 1518, y - 20, 264, 74, '#eef4ef', 5); rect(c, 1630, y + 10, 44, 9, '#9fb4b4', 4) } plant(c, 1420, 846, 1.1, d, t)
   },
   street: (c, t, d) => street(c, t, 340, d), walk: (c, t, d, s) => street(c, t, (t - s.a) * 105 + s.a % 900, d),
   park(c, t, d) {
@@ -981,7 +1072,7 @@ for (const [n, v] of Object.entries(VOID)) SET[n] = (c, t, d, s) => {
 /* Ngôn ngữ dựng cảnh.
    S(giây, 'bối-cảnh:buổi', cách-vào, [vật...], tuỳ chọn). Mọi mốc đều là giây trong bản một mạch.
    A(tên, x, 'tư-thế cảm-xúc hướng', [giây, 'đổi thành'], ..., {y, s}) là một người. */
-const POSE = { down: [-60, 150, 60, 150], phone: [-30, 104, 30, 62], ear: [-58, 148, 56, -44], cup: [-14, 74, 26, 70], open: [-112, 78, 112, 78], shrug: [-104, 56, 104, 56], up: [-92, -92, 92, -92], wave: [-60, 150, 104, -64], chin: [34, 92, 20, 6], cross: [34, 78, -34, 86], chest: [-14, 62, 14, 58], hips: [-66, 112, 66, 112], point: [-60, 150, 128, 34], offer: [-56, 140, 122, 72], give: [40, 84, 118, 70], halt: [-60, 150, 118, 2], cover: [-20, -36, 20, -36], self: [46, 58, -46, 64], write: [-44, 100, 44, 100], carry: [-34, 82, 34, 82], cradle: [30, 78, -26, 84], reach: [-60, 150, 138, 92], scratch: [-60, 150, 44, -88], ears: [-54, -52, 54, -52], lap: [-22, 128, 22, 128], hug: [96, 44, 120, 84], pocket: [-46, 122, 46, 122], cook: [-50, 110, 92, 84] }
+const POSE = { down: [-60, 150, 60, 150], phone: [-30, 104, 30, 62], ear: [-58, 148, 56, -44], cup: [-14, 74, 26, 70], open: [-112, 78, 112, 78], shrug: [-104, 56, 104, 56], up: [-92, -92, 92, -92], wave: [-60, 150, 104, -64], chin: [34, 92, 7, 9], cross: [34, 78, -34, 86], chest: [-14, 62, 14, 58], hips: [-66, 112, 66, 112], point: [-60, 150, 128, 34], offer: [-56, 140, 122, 72], give: [40, 84, 118, 70], halt: [-60, 150, 118, 2], cover: [-20, -36, 20, -36], self: [33, 60, -33, 68], write: [-44, 100, 44, 100], carry: [-34, 82, 34, 82], cradle: [30, 78, -26, 84], reach: [-60, 150, 138, 92], scratch: [-60, 150, 44, -88], ears: [-54, -52, 54, -52], lap: [-22, 128, 22, 128], hug: [96, 44, 120, 84], pocket: [-46, 122, 46, 122], cook: [-50, 110, 92, 84] }
 const TWO = new Set(['book', 'gift', 'flower', 'baby', 'pot', 'suitcase0', 'laptop', 'cake', 'paper', 'photo', 'duo', 'letter', 'box', 'palette', 'invite', 'cert', 'basket', 'bowl', 'pack', 'toy', 'meal'])
 const M = (mouth, eyes = 'open', brow = 0, x = {}) => ({ mouth, eyes, brow, blush: 1, tears: 0, gy: 0, ...x })
 const MOOD = { smile: M('smile'), happy: M('laugh', 'happy'), laugh: M('laugh'), soft: M('smile', 'closed'), sad: M('sad', 'open', -.9, { gy: 3 }), worry: M('small', 'open', -.9), flat: M('flat'), angry: M('flat', 'open', 1.2), shout: M('talk', 'open', 1.3), shy: M('smile', 'closed', -.3, { blush: 2 }), cry: M('sad', 'closed', -1.1, { tears: 1 }), tired: M('flat', 'closed', -.5), sleep: M('small', 'closed'), wow: M('o', 'open', -.3), talk: M('talk'), asks: M('talk', 'open', -.7), think: M('small', 'open', -.2, { gy: -5 }), wry: M('smile', 'open', -.9), calm: M('small') }
@@ -1013,7 +1104,7 @@ function tokens(prev, str) {
     else if (MOOD[k]) Object.assign(s, MOOD[k]); else if (LOOK[k]) Object.assign(s, LOOK[k]); else if (STANCE[k]) s.st = k
     else if (k[0] === '+') s.hold = k.slice(1) || null; else throw Error('không hiểu: ' + k + ' trong "' + str + '"')
   }
-  const p = POSE[s.pose], flip = s.turn < 0, tb = s.st === 'tb', f = v => tb && v > 30 ? 30 + (v - 30) * (v > 110 ? .5 : .24) : v
+  const p = POSE[s.pose === 'down' && s.st !== 'tb' && TWO.has(s.hold) ? 'carry' : s.pose], flip = s.turn < 0, tb = s.st === 'tb', f = v => tb && v > 30 ? 30 + (v - 30) * (v > 110 ? .5 : .24) : v
   Object.assign(s, flip ? { h0: -p[2], h1: f(p[3]), h2: -p[0], h3: f(p[1]) } : { h0: p[0], h1: f(p[1]), h2: p[2], h3: f(p[3]) }); s.flip = flip
   return s
 }
@@ -1033,18 +1124,20 @@ function A(name, x, base, ...rest) {
     for (const q of LERP) v[q] = mix(a[q], b[q], p)
     const d = p > .35 ? b : a, o = { ...who, x: X, y: Y, s, turn: v.turn, tilt: v.tilt + Math.sin(t * .9 + who.seed) * .012, lean: v.lean, brow: v.brow, gaze: [v.turn * 5 + v.gx, v.gy], blush: v.blush, mouth: d.mouth, eyes: d.eyes, hands: [[v.h0, v.h1], [v.h2, v.h3]], near: d.flip ? 0 : 1, rear: sc.rear, sit: !!sc.sit, front: ['cover', 'ears', 'chest', 'self', 'cross', 'cradle', 'chin'].includes(d.pose), ...opt.look }
     if (!sc.sit && !opt.still && Math.abs(dx) > .15) { const g = walk(X / (34 * s) + (who.seed || 0)); o.feet = g.feet; o.bob = g.bob; if (Math.abs(o.turn) < .3) o.turn = Math.sign(dx) * .8; if (d.pose === 'down') { o.hands = g.hands; o.elbow = g.elbow } }
-    if (o.sit) { const L = (x, y, sx) => Math.hypot(x - sx, y - 16); o.reach = clamp(Math.max(L(v.h0, v.h1, -41), L(v.h2, v.h3, 41)) / 2 + 9, 46, 72) }
+    if (o.sit) { const L = (x, y, sx) => Math.hypot(x - sx, y - 16); o.reach = clamp(Math.max(L(v.h0, v.h1, -41), L(v.h2, v.h3, 41)) / 2 + 5, 46, 72) }
+    o.kieu = d.pose === 'point' ? 'chi' : d.hold || ['hips', 'cross', 'self', 'write', 'pocket', 'chin', 'cup', 'phone', 'ear'].includes(d.pose) ? 'nam' : 'xoe'; o.giau = d.hold && TWO.has(d.hold); o.cam = d.pose === 'chin' ? d.flip ? 0 : 1 : null
     if (d.pose === 'down' && d.mouth === 'talk') o.hands[d.flip ? 0 : 1] = [(d.flip ? -1 : 1) * (82 + Math.sin(t * 2.3) * 8), (sc.st === 'tb' ? 70 : 96) + Math.sin(t * 3.1) * 14]
+    if (sc.legs2 && who.dress) { o.dress = 0; if (who.dress > 80 || who.top === who.bottom) o.ao = 'tron' }
     if (d.hold) o.hold = (c, h, sh) => {
-      if (d.hold === 'phone') return at(c, h[0] + (d.pose === 'ear' ? -2 : 0), h[1] - (d.pose === 'ear' ? 4 : 10), 1, () => { rect(c, -11, -21, 22, 42, INK, 5); if (d.pose !== 'ear') rect(c, -8, -17, 16, 32, '#bfe2ea', 2); ell(c, 0, 14, 12, 9, who.skin ?? C.skin) }, d.pose === 'ear' ? .15 : -.12)
+      if (d.hold === 'phone') return at(c, h[0] + (d.pose === 'ear' ? -2 : 0), h[1] - (d.pose === 'ear' ? 4 : 10), 1, () => { rect(c, -11, -21, 22, 42, INK, 5); if (d.pose !== 'ear') rect(c, -8, -17, 16, 32, '#bfe2ea', 2); hand(c, -2, 13, 0, 1, who.skin ?? C.skin, 'nam') }, d.pose === 'ear' ? .15 : -.12)
       if (d.hold === 'cup') return at(c, (v.h0 + v.h2) / 2, h[1] + 24, .92, () => cup(c, 0, 0, 1))
       const two = TWO.has(d.hold), mx = two ? (v.h0 + v.h2) / 2 : h[0], my = two ? sh + (v.h1 + v.h3) / 2 - 14 : h[1] - 14
-      at(c, mx, my, d.hold === 'baby' ? 1.05 : two ? .98 : .72, () => ICON[d.hold](c, t)); if (two) for (const q of [-1, 1]) ell(c, mx + q * 40, my + 20, 12, 12, who.skin ?? C.skin)
+      at(c, mx, my, d.hold === 'baby' ? 1.2 : two ? .98 : .72, () => ICON[d.hold](c, t)); if (two) for (const q of [-1, 1]) hand(c, mx + q * 43, my + 20, q > 0 ? Math.PI : 0, q > 0 ? 1 : 0, who.skin ?? C.skin, 'nam')
     }
     if (!opt.noshadow && !sc.sit && (!opt.a || kf(t, opt.a) > .5)) shadow(c, X, Y + 4, 78 * s)
     group(c, opt.a ? kf(t, opt.a) : 1, c => {
       person(c, o, t)
-      if (sc.legs2) at(c, X, Y, s, () => { const sk = who.dress ? who.legs ?? C.skin : who.bottom ?? C.blueD; for (const q of [-1, 1]) { line(c, [[q * 22, 34], [q * 25, 112]], sk, 27); ell(c, q * 29, 124, 23, 11, who.shoes ?? '#5a3a30') } path(c, who.dress ? 'M-43 -14Q0 2 43 -14L52 52Q0 66 -52 52z' : 'M-43 -12Q0 4 43 -12L42 44Q0 54 -42 44z', who.bottom ?? C.blueD); line(c, [[0, 14], [0, 46]], 'rgba(20,10,12,.16)', 4); if (v.h1 > 105) for (const [hx, hy] of [[v.h0, v.h1], [v.h2, v.h3]]) if (Math.abs(hx) < 60) ell(c, hx, hy - 130, 13, 12, who.skin ?? C.skin) })
+      if (sc.legs2) at(c, X, Y, s, () => { const LV = clamp((who.hem ?? 88) * .72, 60, 84), sk = who.dress ? who.legs ?? C.skin : who.bottom ?? C.blueD; for (const q of [-1, 1]) { const g = ['#5a3a30', '#f4efe4', '#3b4450', '#8c4f3c'][(who.seed ?? 0) % 4]; if (!who.dress) line(c, [[q * 24, 96], [q * 24, 116]], who.skin ?? C.skin, 12); path(c, `M${q * 25 - 14} 130C${q * 25 - 16} 112 ${q * 25 + 16} 112 ${q * 25 + 14} 130z`, who.shoes ?? g); rect(c, q * 25 - 15, 127, 30, 6, '#f1e7d6', 3); tube(c, [q * 25, 36], [q * 25, 70], [q * 24, 108], who.dress ? [25, 21, 13] : [38, 30, 22], tint(sk, '#2a1a1c', .12)) } path(c, who.dress ? `M-41 -12Q0 4 41 -12C50 6 55 26 54 ${LV}Q0 ${LV + 12} -54 ${LV}z` : 'M-41 -12Q0 4 41 -12C46 10 47 34 43 54Q0 62 -43 54z', who.bottom ?? C.blueD); line(c, [[0, 14], [0, 46]], 'rgba(20,10,12,.16)', 4); if (v.h1 > 105) for (const [hx, hy] of [[v.h0, v.h1], [v.h2, v.h3]]) if (Math.abs(hx) < 60) hand(c, hx, hy - 134, Math.PI / 2 + Math.sign(hx) * .35, hx > 0 ? 1 : 0, who.skin ?? C.skin) })
       if (v.tears > .3) at(c, X, Y, s, () => { const hy = (sc.sit ? 0 : -168) - 190; for (const q of [-1, 1]) { const f = (t * .55 + (q > 0 ? .5 : 0)) % 1; alpha(c, Math.sin(f * Math.PI) * v.tears, () => ell(c, v.turn * 15 + q * 21, hy + 14 + f * 34, 4.5, 6.5, '#a9dbe6')) } })
     })
   }
@@ -1055,9 +1148,12 @@ const ic = (c, k, t) => { if (typeof k === 'function') k(c, t); else if (ICON[k]
 const pick = (k, t) => { if (!Array.isArray(k)) return [k, -9]; let i = k.length - 1; while (i && k[i][0] > t) i--; return [k[i][1], k[i][0]] }
 /* đồ màu nhạt chìm trên bong bóng trắng: lót nền xanh */
 const NHAT = new Set(['bill', 'paper', 'letter', 'mail', 'cert', 'fence', 'mask', 'maskSad', 'dish', 'meal', 'tag', 'medic', 'book', 'plane'])
-const I = (k, x, y, s, a, b, o = {}) => (c, t, sc) => { const p = showP(t, a, b); if (p <= 0) return; const X = xat(x, t), Y = xat(y, t), z = typeof s === 'number' ? s : kf(t, s), to = sc?.vang && z >= 1 && z < 2.6 ? 1.2 : 1; if (sc?.vang && !o.card) glow(c, X, Y, 135 * z * p, sc.d[3] > .5 || ['night', 'teal', 'dusk', 'rainwin'].includes(sc.n) ? '#cfe6dc' : '#ffffff', sc.d[3] > .5 || ['night', 'teal', 'dusk', 'rainwin'].includes(sc.n) ? .3 : .6); if (o.shadow) shadow(c, X, Y + 48 * s, 46 * s); if ((sc?.n === 'walk' || sc?.n === 'street') && !o.still && Y >= 280 && Y < 640) ell(c, X, Y, 78 * p * (typeof s === 'number' ? s : kf(t, s)), 78 * p * (typeof s === 'number' ? s : kf(t, s)), NHAT.has(k) ? '#a9cfd3' : 'rgba(251,246,234,.92)'); at(c, X, Y + (o.still ? 0 : Math.sin(t * 1.4 + X * .01) * 5), p * z * to, () => { if (o.card) rect(c, -62, -62, 124, 124, o.card === 1 ? C.white : o.card, 18); ic(c, k, t) }, (o.rot ?? 0) + (o.still ? 0 : Math.sin(t * 1.1 + X) * .03)) }
-const T = (k, x, y, r, a, b, tail) => (c, t) => { const [n, at0] = pick(k, t); bubble(c, x, y + Math.sin(t * 1.1 + x) * 4, r, showP(t, a, b), c => { if (NHAT.has(n)) ell(c, 0, 0, r * .74, r * .74, '#a9cfd3'); at(c, 0, 0, r / 76 * pop(t, at0, .4), () => ic(c, n, t)) }, tail != null ? { tail: [tail, 1.25] } : {}) }
-const Q = (k, x, y, a, b, tail = 1, o = {}) => (c, t) => { const p = showP(t, a, b), [n, at0] = pick(k, t); speech(c, x, y, o.w ?? 210, o.h ?? 130, p, o.col ?? C.white, tail); if (p > 0) at(c, x, y, p * (o.s ?? .95) * pop(t, at0, .4), () => ic(c, n, t)) }
+/* vùng mà một vật chiếm trên màn hình, để nền biết mà tránh */
+const chiem = (f, x, y, rx, ry = rx) => { const X = [x].flat(2).length > 1 ? x.map(q => q[1]) : [x], Y = Array.isArray(y) ? y.map(q => q[1]) : [y]; f.o = [[Math.min(...X) - rx, Math.min(...Y) - ry, Math.max(...X) + rx, Math.max(...Y) + ry]]; return f }
+const nen = (set, items, c, t, d, s) => { VAT = items.flatMap(f => f.o ?? []); SET[set](c, t, d, s); VAT = [] }
+const I = (k, x, y, s, a, b, o = {}) => chiem((c, t, sc) => { const p = showP(t, a, b); if (p <= 0) return; const X = xat(x, t), Y = xat(y, t), z = typeof s === 'number' ? s : kf(t, s), to = sc?.vang && z >= 1 && z < 2.6 ? 1.2 : 1; if (sc?.vang && !o.card) glow(c, X, Y, 135 * z * p, sc.d[3] > .5 || ['night', 'teal', 'dusk', 'rainwin'].includes(sc.n) ? '#cfe6dc' : '#ffffff', sc.d[3] > .5 || ['night', 'teal', 'dusk', 'rainwin'].includes(sc.n) ? .3 : .6); if (o.shadow) shadow(c, X, Y + 48 * s, 46 * s); if ((sc?.n === 'walk' || sc?.n === 'street') && !o.still && Y >= 280 && Y < 640) ell(c, X, Y, 78 * p * (typeof s === 'number' ? s : kf(t, s)), 78 * p * (typeof s === 'number' ? s : kf(t, s)), NHAT.has(k) ? '#a9cfd3' : 'rgba(251,246,234,.92)'); at(c, X, Y + (o.still ? 0 : Math.sin(t * 1.4 + X * .01) * 5), p * z * to, () => { if (o.card) rect(c, -62, -62, 124, 124, o.card === 1 ? C.white : o.card, 18); ic(c, k, t) }, (o.rot ?? 0) + (o.still ? 0 : Math.sin(t * 1.1 + X) * .03)) }, x, y, 60 * (typeof s === 'number' ? s : Math.max(...s.map(q => q[1]))))
+const T = (k, x, y, r, a, b, tail) => chiem((c, t) => { const [n, at0] = pick(k, t); bubble(c, x, y + Math.sin(t * 1.1 + x) * 4, r, showP(t, a, b), c => { if (NHAT.has(n)) ell(c, 0, 0, r * .74, r * .74, '#a9cfd3'); at(c, 0, 0, r / 76 * pop(t, at0, .4), () => ic(c, n, t)) }, tail != null ? { tail: [tail, 1.25] } : {}) }, x, y, r * 1.2)
+const Q = (k, x, y, a, b, tail = 1, o = {}) => chiem((c, t) => { const p = showP(t, a, b), [n, at0] = pick(k, t); speech(c, x, y, o.w ?? 210, o.h ?? 130, p, o.col ?? C.white, tail); if (p > 0) at(c, x, y, p * (o.s ?? .95) * pop(t, at0, .4), () => ic(c, n, t)) }, x, y, (o.w ?? 210) / 2 + 6, (o.h ?? 130) / 2 + 14)
 const th = (id, x, y, s, a, b) => (c, t) => { const p = showP(t, a, b); if (p > 0) { shadow(c, x, y, 34 * s); thing(c, id, x, y, s * p) } }
 const TB = (y = 770) => (c, t, s) => table(c, s.d, y)
 const sofa = (x = 960, w = 640, col = C.glazeD) => (c, t, s) => { const k = tint(col, '#13242a', s.d[3] * .45); shadow(c, x, 905, w * .6); rect(c, x - w / 2 - 20, 590, w + 40, 270, tint(k, '#0c1715', .12), 50); rect(c, x - w / 2, 750, w, 130, k, 26); line(c, [[x, 622], [x, 744]], tint(k, '#0c1715', .2), 5); for (const q of [-1, 1]) { rect(c, x + q * (w / 2 + 6) - 42, 690, 84, 200, tint(k, '#ffffff', .08), 36); rect(c, x + q * (w / 2 - 20) - 10, 884, 20, 24, C.woodD, 4) } }
@@ -1072,7 +1168,7 @@ const bedI = (x, w, who, col = C.blue) => { const ppl = who.map(([n, px, base, .
   for (const [w0, px, st] of ppl) { let i = st.length - 1; while (st[i][0] > t) i--; const b = st[i][1], a = st[Math.max(0, i - 1)][1], p = io(seg(t, st[i][0], st[i][0] + .5)), o = { ...w0, turn: mix(a.turn, b.turn, p), brow: b.brow, mouth: b.mouth, eyes: b.eyes, blush: b.blush, gaze: [mix(a.turn, b.turn, p) * 5, b.gy], sway: 0 }; at(c, px, 672, 1.75, () => { if (o.hair === 'long') head(c, o, t, true); head(c, o, t) }, mix(a.tilt, b.tilt, p)); if (b.tears) alpha(c, .8, () => ell(c, px + 40, 700 + ((t * 24) % 40), 7, 10, '#a9dbe6')) }
   const br = Math.sin(t * 1.3) * 5, k = tint(col, '#13242a', n * .4); path(c, `M${x - w / 2 - 14} ${790 + br}Q${x - w / 4} ${742 + br} ${x} ${776 + br}Q${x + w / 4} ${742 + br} ${x + w / 2 + 14} ${790 + br}V1090H${x - w / 2 - 14}z`, k); path(c, `M${x - w / 2 - 14} ${790 + br}Q${x - w / 4} ${742 + br} ${x} ${776 + br}Q${x + w / 4} ${742 + br} ${x + w / 2 + 14} ${790 + br}v44Q${x + w / 4} ${786 + br} ${x} ${820 + br}Q${x - w / 4} ${786 + br} ${x - w / 2 - 14} ${834 + br}z`, tint('#fbf6ea', '#4c707a', n * .45)) } }
 /* hàng thẻ xuất hiện theo lời: kiểu card | tag | photo | bare */
-const cards = (list, { y = 420, s = 1.6, x0 = 960, gap, kind = 'card', out } = {}) => (c, t) => { const n = list.length, g = gap ?? Math.min(330, 1560 / n); if (kind === 'photo' || kind === 'tag') { c.beginPath(); c.moveTo(-20, y - 190 * s / 1.6); c.quadraticCurveTo(960, y - 90 * s / 1.6, W + 20, y - 190 * s / 1.6); c.strokeStyle = '#6b4a3a'; c.lineWidth = 5; c.stroke() } list.forEach(([a, k, col], i) => { const p = showP(t, a, out); if (p <= 0) return; const x = x0 + (i - (n - 1) / 2) * g, sag = kind === 'photo' || kind === 'tag' ? -(((x - 960) / 960) ** 2) * 60 : 0; at(c, x, y + sag + (kind === 'bare' || kind === 'card' ? Math.sin(t * 1.2 + i) * 6 : 0), s * p, () => { if (kind !== 'bare') { alpha(c, .16, () => rect(c, -64, -58, 134, 136, '#0c1715', 16)); rect(c, -66, -66, 132, 132, col ?? C.white, kind === 'photo' ? 4 : 18) } if (kind === 'photo' || kind === 'tag') rect(c, -9, -82, 18, 34, C.clay, 3); at(c, 0, 0, .92, () => ic(c, k, t)) }, kind === 'photo' || kind === 'tag' ? Math.sin(t * 1.1 + i * 1.3) * .035 : (i % 2 ? .02 : -.02)) }) }
+const cards = (list, { y = 420, s = 1.6, x0 = 960, gap, kind = 'card', out } = {}) => chiem((c, t) => { const n = list.length, g = gap ?? Math.min(330, 1560 / n); if (kind === 'photo' || kind === 'tag') { c.beginPath(); c.moveTo(-20, y - 190 * s / 1.6); c.quadraticCurveTo(960, y - 90 * s / 1.6, W + 20, y - 190 * s / 1.6); c.strokeStyle = '#6b4a3a'; c.lineWidth = 5; c.stroke() } list.forEach(([a, k, col], i) => { const p = showP(t, a, out); if (p <= 0) return; const x = x0 + (i - (n - 1) / 2) * g, sag = kind === 'photo' || kind === 'tag' ? -(((x - 960) / 960) ** 2) * 60 : 0; at(c, x, y + sag + (kind === 'bare' || kind === 'card' ? Math.sin(t * 1.2 + i) * 6 : 0), s * p, () => { if (kind !== 'bare') { alpha(c, .16, () => rect(c, -64, -58, 134, 136, '#0c1715', 16)); rect(c, -66, -66, 132, 132, col ?? C.white, kind === 'photo' ? 4 : 18) } if (kind === 'photo' || kind === 'tag') rect(c, -9, -82, 18, 34, C.clay, 3); at(c, 0, 0, .92, () => ic(c, k, t)) }, kind === 'photo' || kind === 'tag' ? Math.sin(t * 1.1 + i * 1.3) * .035 : (i % 2 ? .02 : -.02)) }) }, x0, y, (list.length - 1) / 2 * (gap ?? Math.min(330, 1560 / list.length)) + 70 * s, 85 * s)
 /* màn hình điện thoại cỡ lớn: [[giây, 0|1, 'vạch' hoặc đồ vật, rộng]] */
 const chatI = (x, y, s, msgs, { typing = [] } = {}) => (c, t) => at(c, x, y + Math.sin(t * .8) * 5, s, () => {
   alpha(c, .22, () => rect(c, -172, -322, 360, 680, '#0c1715', 52)); rect(c, -180, -340, 360, 680, INK, 50); rect(c, -164, -324, 328, 648, '#e9efe6', 38); rect(c, -164, -324, 328, 74, C.glazeD, [38, 38, 0, 0]); ell(c, -118, -287, 22, 22, C.mustard); mini(c, -118, -287, .42, C.blue); rect(c, -82, -297, 110, 13, C.cream, 6); rect(c, -40, -318, 80, 10, INK, 5)
@@ -1091,13 +1187,13 @@ const fork = (p0 = -9) => (c, t) => { const p = io(seg(t, p0, p0 + 1.6)); for (c
 const grow = (x, y, s, keys) => (c, t) => { const g = kf(t, keys); at(c, x, y, s, () => { shadow(c, 0, 4, 120); path(c, 'M-90 -110H90L66 0H-66z', C.clay); rect(c, -102, -128, 204, 34, C.clayD, 8); const h = 40 + g * 300, sw = Math.sin(t * .8) * 6; path(c, `M0 -120Q${sw} ${-120 - h * .5} ${sw} ${-120 - h}`, null, C.glazeD, 8 + g * 8); for (let i = 0; i < 9; i++) { const u = (i + 1) / 9, z = clamp((g * 9 - i) * .9); if (z > 0) at(c, sw * u, -120 - h * u, z * (1.15 - u * .4), () => path(c, 'M0 0C34 -34 74 -30 92 -8C64 16 26 18 0 0z', i % 3 ? C.glaze : '#6fb184'), (i % 2 ? Math.PI + .35 : -.35) + sw * .004) } if (g > .85) for (const [a, b] of [[-50, -300], [46, -350], [6, -440]]) at(c, a, b, (g - .85) * 6, () => { for (let i = 0; i < 5; i++) ell(c, Math.cos(i * 1.257) * 15, Math.sin(i * 1.257) * 15, 13, 13, C.rose); ell(c, 0, 0, 9, 9, '#fbe7ae') }) }) }
 const wall = (x, y0, w, h, a, b, col = C.clay) => (c, t) => { const n = Math.ceil(h / 46), p = kf(t, [[a, 0], [b, 1]]); for (let r = 0; r < n * p; r++) for (let q = 0; q < Math.ceil(w / 92); q++) { const f = clamp(n * p - r); alpha(c, f, () => rect(c, x - w / 2 + q * 92 + (r % 2 ? 4 : 0), y0 - (r + 1) * 46 - (1 - f) * 40, 86, 40, tint(col, '#2a1a1a', rnd(r * 7 + q) * .22), 5)) } }
 const F = f => (c, t, s) => f(c, t, s)
-const fadeIn = (a, b, item) => (c, t, s) => alpha(c, Math.min(seg(t, a, a + .6), 1 - seg(t, b - .6, b)), c => item(c, t, s))
+const fadeIn = (a, b, item) => Object.assign((c, t, s) => alpha(c, Math.min(seg(t, a, a + .6), 1 - seg(t, b - .6, b)), c => item(c, t, s)), { o: item.o })
 const dim = (a, b, v = .5, col = '#0d1a1d') => (c, t) => alpha(c, v * io(seg(t, a, a + 1)) * (1 - io(seg(t, b - 1, b))), () => rect(c, -200, -200, W + 400, H + 400, col))
 const sparkI = (x, y, s, a, col) => (c, t) => spark(c, x, y, s, seg(t, a, a + .8), col)
 const rainI = (n = 90, a = .5) => (c, t) => { for (let i = 0; i < n; i++) { const x = rnd(i) * 2100 - 60, y = ((t * (1.1 + rnd(i + 5) * .5) + rnd(i + 50)) % 1) * 1200 - 60; alpha(c, a, () => line(c, [[x, y], [x - 7, y + 40]], '#cfe3e8', 3)) } }
 const petals = (n = 26) => (c, t) => { for (let i = 0; i < n; i++) { const u = (t * (.05 + rnd(i) * .05) + rnd(i + 20)) % 1; at(c, rnd(i + 3) * W + Math.sin(t + i) * 50, u * 1100 - 20, 1, () => ell(c, 0, 0, 11, 6, [C.rose, C.red, C.cream][i % 3]), t * .8 + i) } }
 /* chia đôi màn hình: hai nơi, một câu chuyện */
-const half = (side, set, items) => { const [n, dn = 'm'] = set.split(':'); return (c, t, s) => { c.save(); c.beginPath(); if (side < 0) { c.moveTo(-10, -10); c.lineTo(1010, -10); c.lineTo(910, 1090); c.lineTo(-10, 1090) } else { c.moveTo(1010, -10); c.lineTo(1930, -10); c.lineTo(1930, 1090); c.lineTo(910, 1090) } c.closePath(); c.clip(); c.translate(side * 480, 0); const s2 = { ...s, d: DAYS[dn] }; c.save(); SET[n](c, t, s2.d, s2); c.restore(); for (const f of items) { c.save(); f(c, t, s2); c.restore() } c.restore(); if (side > 0) line(c, [[1010, -10], [910, 1090]], C.cream, 14) } }
+const half = (side, set, items) => { const [n, dn = 'm'] = set.split(':'); return (c, t, s) => { c.save(); c.beginPath(); if (side < 0) { c.moveTo(-10, -10); c.lineTo(1010, -10); c.lineTo(910, 1090); c.lineTo(-10, 1090) } else { c.moveTo(1010, -10); c.lineTo(1930, -10); c.lineTo(1930, 1090); c.lineTo(910, 1090) } c.closePath(); c.clip(); c.translate(side * 480, 0); const s2 = { ...s, d: DAYS[dn] }; c.save(); nen(n, items, c, t, s2.d, s2); c.restore(); for (const f of items) { c.save(); f(c, t, s2); c.restore() } c.restore(); if (side > 0) line(c, [[1010, -10], [910, 1090]], C.cream, 14) } }
 
 const S = (a, set, how, items, o = {}) => {
   const [n, dn = 'm'] = set.split(':'), i = SHOTS.length, s = { a, n, d: DAYS[dn], vang: (VOID[n] || ['lake', 'rainwin', 'sill', 'sea'].includes(n)) && !items.some(f => NGUOI.has(f)) }, dir = i % 2 ? 1 : -1; if (!SET[n] || !DAYS[dn]) throw Error('bối cảnh? ' + set)
@@ -1107,18 +1203,18 @@ const S = (a, set, how, items, o = {}) => {
     const e = SHOTS[i + 1]?.[0] ?? SHOTS.end ?? 4606.4, u = clamp((t - a) / (e - a))
     if (o.to) s.d = DAYS[dn].map((v, j) => mix(v, DAYS[o.to[2]][j], io(seg(t, o.to[0], o.to[1]))))
     const k = o.cam; if (k) cam(c, kf(t, k.map(q => [q[0], q[1]])), kf(t, k.map(q => [q[0], q[2]])), kf(t, k.map(q => [q[0], q[3]]))); else cam(c, 960 + dir * mix(-14, 14, u), 540, mix(1.03, 1.075, dir > 0 ? u : 1 - u))
-    c.save(); SET[n](c, t, s.d, s); c.restore()
+    c.save(); nen(n, items, c, t, s.d, s); c.restore()
     for (const f of items) { c.save(); f(c, t, s); c.restore() }
   }, h || 'fade', h === 'arch' ? .8 : h === 'cut' ? 0 : .6, ax, ay])
 }
 /* nhiều khung cạnh nhau, mỗi khung một cảnh nhỏ có tâm x = 960 */
-const cho = (set, a, w, h, z) => { // bối cảnh mờ của ô chưa tới lượt: vẽ một lần rồi dùng lại
+const cho = (set, a, w, h, z, items) => { // bối cảnh mờ của ô chưa tới lượt: vẽ một lần rồi dùng lại
   const key = set + a; if (cho.key?.[key]) return cho.key[key]
   if (Object.keys(cho.key ??= {}).length > 7) cho.key = {}
   const q = document.createElement('canvas'), b = q.getContext('2d'), [m, dn = 'm'] = set.split(':'), d = DAYS[dn]; q.width = Math.ceil(w); q.height = Math.ceil(h)
-  b.save(); b.translate(w / 2 - 960 * z, h - 1040 * z); b.scale(z, z); SET[m](b, a, d, { a, d }); b.restore(); rect(b, 0, 0, w, h, 'rgba(251,246,234,.5)'); return cho.key[key] = q
+  b.save(); b.translate(w / 2 - 960 * z, h - 1040 * z); b.scale(z, z); nen(m, items, b, a, d, { a, d }); b.restore(); rect(b, 0, 0, w, h, 'rgba(251,246,234,.5)'); return cho.key[key] = q
 }
-const panels = (list, { y = 80, h = 800, gap = 28, z = .86, x0 = 80, w0 = 1760 } = {}) => (c, t, s) => { const n = list.length, w = (w0 - gap * (n - 1)) / n; list.forEach(([a, set, items], i) => { const p = out(seg(t, a, a + .7)), X = x0 + i * (w + gap); if (p < 1) { c.save(); c.beginPath(); c.roundRect(X, y, w, h, 30); c.clip(); c.drawImage(cho(set, a, w, h, z), X, y, w, h); c.restore() } if (p <= 0) return; const Y = y + (1 - p) * 1000 * (i % 2 ? -1 : 1), [m, dn = 'm'] = set.split(':'), s2 = { a, d: DAYS[dn] }; c.save(); alpha(c, .2, () => rect(c, X + 8, Y + 12, w, h, '#0c1715', 34)); rect(c, X - 9, Y - 9, w + 18, h + 18, '#fbf6ea', 38); c.beginPath(); c.roundRect(X, Y, w, h, 30); c.clip(); c.translate(X + w / 2 - 960 * z, Y + h - 1040 * z); c.scale(z, z); c.save(); SET[m](c, t, s2.d, s2); c.restore(); for (const f of items) { c.save(); f(c, t, s2); c.restore() } c.restore() }) }
+const panels = (list, { y = 80, h = 800, gap = 28, z = .86, x0 = 80, w0 = 1760 } = {}) => (c, t, s) => { const n = list.length, w = (w0 - gap * (n - 1)) / n; list.forEach(([a, set, items], i) => { const p = out(seg(t, a, a + .7)), X = x0 + i * (w + gap); if (p < 1) { c.save(); c.beginPath(); c.roundRect(X, y, w, h, 30); c.clip(); c.drawImage(cho(set, a, w, h, z, items), X, y, w, h); c.restore() } if (p <= 0) return; const Y = y + (1 - p) * 1000 * (i % 2 ? -1 : 1), [m, dn = 'm'] = set.split(':'), s2 = { a, d: DAYS[dn] }; c.save(); alpha(c, .2, () => rect(c, X + 8, Y + 12, w, h, '#0c1715', 34)); rect(c, X - 9, Y - 9, w + 18, h + 18, '#fbf6ea', 38); c.beginPath(); c.roundRect(X, Y, w, h, 30); c.clip(); c.translate(X + w / 2 - 960 * z, Y + h - 1040 * z); c.scale(z, z); c.save(); nen(m, items, c, t, s2.d, s2); c.restore(); for (const f of items) { c.save(); f(c, t, s2); c.restore() } c.restore() }) }
 const balanceMini = (x, y) => (c, t) => at(c, x, y, 1.9, () => ICON.scale(c, t))
 const guong = (x, y, s, who, moods, extra) => (c, t, sc) => { shadow(c, x, 968, 200 * s); rect(c, x - 215 * s, y - 330 * s, 430 * s, 800 * s, byDay(sc.d, '#a9744e', '#b17c54', '#6d3f2f', '#33393a'), 215 * s); c.save(); c.beginPath(); c.roundRect(x - 190 * s, y - 305 * s, 380 * s, 750 * s, 190 * s); c.clip(); c.fillStyle = vgrad(c, y - 300 * s, y + 450 * s, '#dcebea', '#a9c6ca'); c.fillRect(x - 300, y - 400, 600, 1100); A(who, x, 'mid 0 ' + moods[0], ...moods.slice(1), { y: y + 480 * s, s: 1.9 * s })(c, t); if (extra) extra(c, t); alpha(c, .25, () => P(c, `M${x - 150 * s} ${y + 60 * s}L${x - 20 * s} ${y - 290 * s}h${50 * s}L${x - 120 * s} ${y + 160 * s}z`, '#ffffff')); c.restore() }
 const vong = (a, r) => F((c, t) => { c.lineWidth = 16; c.lineCap = 'round'; for (const q of [0, 1]) { const o = t * .8 + q * Math.PI; c.strokeStyle = q ? C.blue : C.mustard; c.beginPath(); c.arc(960, 430, r, o, o + 2.3); c.stroke(); at(c, 960 + Math.cos(o + 2.4) * r, 430 + Math.sin(o + 2.4) * r, 1, () => P(c, 'M-26 -22L24 0L-26 22z', q ? C.blue : C.mustard), o + 2.5 + Math.PI / 2) } })
