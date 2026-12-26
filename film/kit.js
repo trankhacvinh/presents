@@ -407,12 +407,14 @@ const lake = (() => {
   const u = Object.fromEntries(['R', 'T', 'V', 'W'].map(n => [n, gl.getUniformLocation(pr, n)]))
   return (t, w) => { const s = w.reduce((p, q) => p + q, 0); gl.uniform2f(u.R, 1280, 720); gl.uniform1f(u.T, t + 40); gl.uniform1f(u.V, .3); gl.uniform4f(u.W, ...w.map(v => v / s)); gl.drawArrays(gl.TRIANGLES, 0, 3); return cv }
 })()
+let NGAY = null // giờ của bối cảnh vừa vẽ, để chỉnh màu cảnh dựng tay
 const DAY = { morning: [1, 0, 0, 0], noon: [0, 1, 0, 0], evening: [0, 0, 1, 0], night: [0, 0, 0, 1] }
 const blend = (a, b, p) => DAY[a].map((v, i) => mix(v, DAY[b][i], io(clamp(p))))
 const byDay = (w, m, n, e, d) => { const k = [m, n, e, d].map(hex); return '#' + [0, 1, 2].map(i => Math.round(k.reduce((s, q, j) => s + q[i] * w[j], 0)).toString(16).padStart(2, '0')).join('') }
 
 const archPath = (c, x, y, w, h) => { const r = Math.min(h * .36, w / 2); c.beginPath(); c.moveTo(x, y + h); c.lineTo(x, y + r); c.ellipse(x + w / 2, y + r, w / 2, r, 0, Math.PI, TAU); c.lineTo(x + w, y + h); c.closePath() }
 function windowArch(c, x, y, w, h, t, day, f = 1) {
+  NGAY = day
   const wood = byDay(day, '#f4f1e4', '#f7f7f1', '#7a4530', '#2b444a'), b = 16 * f
   c.save(); archPath(c, x - b, y - b, w + 2 * b, h + b); fill(c, wood); archPath(c, x, y, w, h); c.clip()
   const v = Math.max(w / 1280, h / 720), iw = 1280 * v, ih = 720 * v
@@ -446,6 +448,7 @@ function table(c, day, y = TABLE) {
 }
 /* Phố chiều: nhà ống chạy song song nhiều lớp. scroll tính bằng px của lớp gần. */
 function street(c, t, scroll, day, ground = 812) {
+  NGAY = day
   const top = byDay(day, '#94bfc1', '#7ab8d4', '#4b426a', '#0b171d'), low = byDay(day, '#f5e8c7', '#d8eef2', '#f59a62', '#21343c')
   c.fillStyle = vgrad(c, 0, ground, top, low); c.fillRect(0, 0, W, H)
   if (day[2] > .1) alpha(c, day[2], () => { glow(c, 1380, 560, 620, '#ffc27a', .6); ell(c, 1380, 560, 74, 74, '#ffd08a') })
@@ -491,7 +494,7 @@ function paper(c) { // giấy tĩnh: có chất tay mà không làm nặng file
 /* Các cảnh cho 0:00–2:30 của bản một mạch. Mỗi hàm nhận (c, t) với t là giây trong audio. */
 const cam = (c, x, y, z) => { x = clamp(x, W / 2 / z, W - W / 2 / z); y = clamp(y, H / 2 / z, H - H / 2 / z); c.translate(W / 2, H / 2); c.scale(z, z); c.translate(-x, -y) }
 const reach = (o, wx, wy) => { const s = o.s ?? 1; return [(wx - o.x) / s * (o.flip ? -1 : 1), (wy - o.y) / s - ((o.sit ? 0 : -168) - 134)] }
-const lakeFull = (c, t, day) => c.drawImage(lake(t, day), 0, 0, W, H)
+const lakeFull = (c, t, day) => c.drawImage(lake(t, NGAY = day), 0, 0, W, H)
 const fish = (c, x, y, s, t, dir = 1) => at(c, x, y, [s * dir, s], () => { const w = Math.sin(t * 9) * .25; at(c, -46, 0, 1, () => path(c, 'M4 0L-34 -26Q-24 0 -34 26z', C.clayD), w); path(c, 'M-48 0Q-6 -42 48 -4Q54 0 48 4Q-6 42 -48 0z', '#e8913c'); path(c, 'M-10 -24Q6 -44 20 -20z', C.clayD); path(c, 'M12 -20Q2 0 12 20', null, '#c96f24', 4); ell(c, 30, -6, 5, 5, C.ink); ell(c, 31.500, -7.500, 1.600, 1.600, '#fff'); path(c, 'M44 6q-6 5 -11 3', null, C.ink, 2.500) })
 const cat = (c, x, y, s, t, look = 0, paw = 0) => at(c, x, y, s, () => {
   path(c, `M34 48C70 44 ${76 + Math.sin(t * 2.4) * 8} 6 ${58 + Math.sin(t * 2.4) * 10} -12`, null, C.glazeD, 13)
@@ -1117,8 +1120,9 @@ function A(name, x, base, ...rest) {
   const st = [[-1e9, tokens({ turn: 0, tilt: 0, lean: 0, gx: 0, pose: 'down', st: 'st', hold: null, ...MOOD.smile }, base)]]
   for (const [t, str] of rest) st.push([t, tokens(st.at(-1)[1], str)])
   const sc = STANCE[st[0][1].st], k = who.k ?? 1, s = (opt.s ?? sc.s) * k, y0 = opt.y ?? (sc.sit && !sc.legs2 ? sc.y - (1 - k) * 150 * sc.s : sc.y)
+  ve.p = q => ({ X: xat(x, q), Y: xat(y0, q), s, sit: !!sc.sit })
   return NGUOI.add(ve) && ve
-  function ve(c, t) {
+  function ve(c, t, sc0 = { d: DAYS.m }) {
     let i = st.length - 1; while (st[i][0] > t) i--
     const b = st[i][1], a = st[Math.max(0, i - 1)][1], p = io(seg(t, st[i][0], st[i][0] + .55)), v = {}, X = xat(x, t), Y = xat(y0, t), dx = xat(x, t + .05) - xat(x, t - .05)
     for (const q of LERP) v[q] = mix(a[q], b[q], p)
@@ -1126,6 +1130,8 @@ function A(name, x, base, ...rest) {
     if (!sc.sit && !opt.still && Math.abs(dx) > .15) { const g = walk(X / (34 * s) + (who.seed || 0)); o.feet = g.feet; o.bob = g.bob; if (Math.abs(o.turn) < .3) o.turn = Math.sign(dx) * .8; if (d.pose === 'down') { o.hands = g.hands; o.elbow = g.elbow } }
     if (o.sit) { const L = (x, y, sx) => Math.hypot(x - sx, y - 16); o.reach = clamp(Math.max(L(v.h0, v.h1, -41), L(v.h2, v.h3, 41)) / 2 + 5, 46, 72) }
     o.kieu = d.pose === 'point' ? 'chi' : d.hold || ['hips', 'cross', 'self', 'write', 'pocket', 'chin', 'cup', 'phone', 'ear'].includes(d.pose) ? 'nam' : 'xoe'; o.giau = d.hold && TWO.has(d.hold); o.cam = d.pose === 'chin' ? d.flip ? 0 : 1 : null
+    o.lean += Math.sin(t * .8 + who.seed) * .013; o.hands = o.hands.map(([hx, hy], j) => [hx, hy + Math.sin(t * 1.7 + who.seed + j) * 1.8])
+    if (o.eyes === 'open' && (t + who.seed * 1.37) % 3.9 < .13) o.eyes = 'closed'
     if (d.pose === 'down' && d.mouth === 'talk') o.hands[d.flip ? 0 : 1] = [(d.flip ? -1 : 1) * (82 + Math.sin(t * 2.3) * 8), (sc.st === 'tb' ? 70 : 96) + Math.sin(t * 3.1) * 14]
     if (sc.legs2 && who.dress) { o.dress = 0; if (who.dress > 80 || who.top === who.bottom) o.ao = 'tron' }
     if (d.hold) o.hold = (c, h, sh) => {
@@ -1135,11 +1141,11 @@ function A(name, x, base, ...rest) {
       at(c, mx, my, d.hold === 'baby' ? 1.2 : two ? .98 : .72, () => ICON[d.hold](c, t)); if (two) for (const q of [-1, 1]) hand(c, mx + q * 43, my + 20, q > 0 ? Math.PI : 0, q > 0 ? 1 : 0, who.skin ?? C.skin, 'nam')
     }
     if (!opt.noshadow && !sc.sit && (!opt.a || kf(t, opt.a) > .5)) shadow(c, X, Y + 4, 78 * s)
-    group(c, opt.a ? kf(t, opt.a) : 1, c => {
+    group(c, opt.a ? kf(t, opt.a) : 1, g => sang(g, X, Y, s, sc0.d, c => {
       person(c, o, t)
       if (sc.legs2) at(c, X, Y, s, () => { const LV = clamp((who.hem ?? 88) * .72, 60, 84), sk = who.dress ? who.legs ?? C.skin : who.bottom ?? C.blueD; for (const q of [-1, 1]) { const g = ['#5a3a30', '#f4efe4', '#3b4450', '#8c4f3c'][(who.seed ?? 0) % 4]; if (!who.dress) line(c, [[q * 24, 96], [q * 24, 116]], who.skin ?? C.skin, 12); path(c, `M${q * 25 - 14} 130C${q * 25 - 16} 112 ${q * 25 + 16} 112 ${q * 25 + 14} 130z`, who.shoes ?? g); rect(c, q * 25 - 15, 127, 30, 6, '#f1e7d6', 3); tube(c, [q * 25, 36], [q * 25, 70], [q * 24, 108], who.dress ? [25, 21, 13] : [38, 30, 22], tint(sk, '#2a1a1c', .12)) } path(c, who.dress ? `M-41 -12Q0 4 41 -12C50 6 55 26 54 ${LV}Q0 ${LV + 12} -54 ${LV}z` : 'M-41 -12Q0 4 41 -12C46 10 47 34 43 54Q0 62 -43 54z', who.bottom ?? C.blueD); line(c, [[0, 14], [0, 46]], 'rgba(20,10,12,.16)', 4); if (v.h1 > 105) for (const [hx, hy] of [[v.h0, v.h1], [v.h2, v.h3]]) if (Math.abs(hx) < 60) hand(c, hx, hy - 134, Math.PI / 2 + Math.sign(hx) * .35, hx > 0 ? 1 : 0, who.skin ?? C.skin) })
       if (v.tears > .3) at(c, X, Y, s, () => { const hy = (sc.sit ? 0 : -168) - 190; for (const q of [-1, 1]) { const f = (t * .55 + (q > 0 ? .5 : 0)) % 1; alpha(c, Math.sin(f * Math.PI) * v.tears, () => ell(c, v.turn * 15 + q * 21, hy + 14 + f * 34, 4.5, 6.5, '#a9dbe6')) } })
-    })
+    }))
   }
 }
 /* ---- vật và ý nghĩ ---- */
@@ -1151,16 +1157,17 @@ const NHAT = new Set(['bill', 'paper', 'letter', 'mail', 'cert', 'fence', 'mask'
 /* vùng mà một vật chiếm trên màn hình, để nền biết mà tránh */
 const chiem = (f, x, y, rx, ry = rx) => { const X = [x].flat(2).length > 1 ? x.map(q => q[1]) : [x], Y = Array.isArray(y) ? y.map(q => q[1]) : [y]; f.o = [[Math.min(...X) - rx, Math.min(...Y) - ry, Math.max(...X) + rx, Math.max(...Y) + ry]]; return f }
 const nen = (set, items, c, t, d, s) => { VAT = items.flatMap(f => f.o ?? []); SET[set](c, t, d, s); VAT = [] }
-const I = (k, x, y, s, a, b, o = {}) => chiem((c, t, sc) => { const p = showP(t, a, b); if (p <= 0) return; const X = xat(x, t), Y = xat(y, t), z = typeof s === 'number' ? s : kf(t, s), to = sc?.vang && z >= 1 && z < 2.6 ? 1.2 : 1; if (sc?.vang && !o.card) glow(c, X, Y, 135 * z * p, sc.d[3] > .5 || ['night', 'teal', 'dusk', 'rainwin'].includes(sc.n) ? '#cfe6dc' : '#ffffff', sc.d[3] > .5 || ['night', 'teal', 'dusk', 'rainwin'].includes(sc.n) ? .3 : .6); if (o.shadow) shadow(c, X, Y + 48 * s, 46 * s); if ((sc?.n === 'walk' || sc?.n === 'street') && !o.still && Y >= 280 && Y < 640) ell(c, X, Y, 78 * p * (typeof s === 'number' ? s : kf(t, s)), 78 * p * (typeof s === 'number' ? s : kf(t, s)), NHAT.has(k) ? '#a9cfd3' : 'rgba(251,246,234,.92)'); at(c, X, Y + (o.still ? 0 : Math.sin(t * 1.4 + X * .01) * 5), p * z * to, () => { if (o.card) rect(c, -62, -62, 124, 124, o.card === 1 ? C.white : o.card, 18); ic(c, k, t) }, (o.rot ?? 0) + (o.still ? 0 : Math.sin(t * 1.1 + X) * .03)) }, x, y, 60 * (typeof s === 'number' ? s : Math.max(...s.map(q => q[1]))))
+const I = (k, x, y, s, a, b, o = {}) => Object.assign(chiem((c, t, sc) => { const p = showP(t, a, b); if (p <= 0) return; const X = xat(x, t), Y = xat(y, t), z = typeof s === 'number' ? s : kf(t, s), to = sc?.vang && z >= 1 && z < 2.6 ? 1.2 : 1; if (sc?.vang && !o.card) glow(c, X, Y, 135 * z * p, sc.d[3] > .5 || ['night', 'teal', 'dusk', 'rainwin'].includes(sc.n) ? '#cfe6dc' : '#ffffff', sc.d[3] > .5 || ['night', 'teal', 'dusk', 'rainwin'].includes(sc.n) ? .3 : .6); if (o.shadow) shadow(c, X, Y + 48 * s, 46 * s); if ((sc?.n === 'walk' || sc?.n === 'street') && !o.still && Y >= 280 && Y < 640) ell(c, X, Y, 78 * p * (typeof s === 'number' ? s : kf(t, s)), 78 * p * (typeof s === 'number' ? s : kf(t, s)), NHAT.has(k) ? '#a9cfd3' : 'rgba(251,246,234,.92)'); at(c, X, Y + (o.still ? 0 : Math.sin(t * 1.4 + X * .01) * 5), p * z * to, () => { if (o.card) rect(c, -62, -62, 124, 124, o.card === 1 ? C.white : o.card, 18); ic(c, k, t) }, (o.rot ?? 0) + (o.still ? 0 : Math.sin(t * 1.1 + X) * .03)) }, x, y, 60 * (typeof s === 'number' ? s : Math.max(...s.map(q => q[1])))), typeof x === 'number' && typeof y === 'number' && typeof s === 'number' ? { i: { x, y, s, a, b, co: o.card || o.still || y > 620 || s < 1.2 } } : {})
 const T = (k, x, y, r, a, b, tail) => chiem((c, t) => { const [n, at0] = pick(k, t); bubble(c, x, y + Math.sin(t * 1.1 + x) * 4, r, showP(t, a, b), c => { if (NHAT.has(n)) ell(c, 0, 0, r * .74, r * .74, '#a9cfd3'); at(c, 0, 0, r / 76 * pop(t, at0, .4), () => ic(c, n, t)) }, tail != null ? { tail: [tail, 1.25] } : {}) }, x, y, r * 1.2)
 const Q = (k, x, y, a, b, tail = 1, o = {}) => chiem((c, t) => { const p = showP(t, a, b), [n, at0] = pick(k, t); speech(c, x, y, o.w ?? 210, o.h ?? 130, p, o.col ?? C.white, tail); if (p > 0) at(c, x, y, p * (o.s ?? .95) * pop(t, at0, .4), () => ic(c, n, t)) }, x, y, (o.w ?? 210) / 2 + 6, (o.h ?? 130) / 2 + 14)
 const th = (id, x, y, s, a, b) => (c, t) => { const p = showP(t, a, b); if (p > 0) { shadow(c, x, y, 34 * s); thing(c, id, x, y, s * p) } }
-const TB = (y = 770) => (c, t, s) => table(c, s.d, y)
-const sofa = (x = 960, w = 640, col = C.glazeD) => (c, t, s) => { const k = tint(col, '#13242a', s.d[3] * .45); shadow(c, x, 905, w * .6); rect(c, x - w / 2 - 20, 590, w + 40, 270, tint(k, '#0c1715', .12), 50); rect(c, x - w / 2, 750, w, 130, k, 26); line(c, [[x, 622], [x, 744]], tint(k, '#0c1715', .2), 5); for (const q of [-1, 1]) { rect(c, x + q * (w / 2 + 6) - 42, 690, 84, 200, tint(k, '#ffffff', .08), 36); rect(c, x + q * (w / 2 - 20) - 10, 884, 20, 24, C.woodD, 4) } }
-const bench = (x = 960, w = 560) => (c, t, s) => { const k = byDay(s.d, '#a06a48', '#a87150', '#5f362b', '#333c3b'); shadow(c, x, 948, w * .55); for (const y of [650, 700]) rect(c, x - w / 2, y, w, 32, k, 8); rect(c, x - w / 2 - 14, 800, w + 28, 32, tint(k, '#ffffff', .12), 8); for (const q of [-1, 1]) { rect(c, x + q * (w / 2 - 50) - 9, 640, 18, 170, tint(k, '#120d10', .4)); rect(c, x + q * (w / 2 - 50) - 9, 830, 18, 116, tint(k, '#120d10', .4)) } }
-const chair = (x, col = C.clay) => (c, t, s) => { const k = tint(col, '#13242a', s.d[3] * .4); shadow(c, x, 950, 130); rect(c, x - 82, 600, 164, 220, k, 40); rect(c, x - 90, 796, 180, 40, tint(k, '#ffffff', .1), 12); for (const q of [-1, 1]) rect(c, x + q * 74 - 7, 830, 14, 118, C.woodD, 4) }
-const round = (x, w = 420, y = 800) => (c, t, s) => { const k = byDay(s.d, '#b98158', '#bd875d', '#7c452f', '#4a4540'); shadow(c, x, 968, w * .5); rect(c, x - 13, y, 26, 160, C.woodD); ell(c, x, 962, w * .2, 13, C.woodD); ell(c, x, y + 10, w / 2, 30, tint(k, '#120d10', .3)); ell(c, x, y, w / 2, 30, tint(k, '#ffffff', .14)) }
-const desk = (x, w = 620, y = 790) => (c, t, s) => { const k = byDay(s.d, '#c39468', '#c8996c', '#8b5138', '#55534c'); shadow(c, x, 985, w * .5); for (const q of [-1, 1]) rect(c, x + q * (w / 2 - 36) - 12, y, 24, 190, tint(k, '#120d10', .4), 4); rect(c, x - w / 2, y, w, 30, tint(k, '#ffffff', .12), 6); rect(c, x - w / 2 + 14, y + 30, w - 28, 74, k, 4) }
+const PHU = f => (...a) => Object.assign(f(...a), { phu: 1 }) // đồ lót dưới chân, không cản việc chọn góc
+const TB = PHU((y = 770) => (c, t, s) => table(c, s.d, y))
+const sofa = PHU((x = 960, w = 640, col = C.glazeD) => (c, t, s) => { const k = tint(col, '#13242a', s.d[3] * .45); shadow(c, x, 905, w * .6); rect(c, x - w / 2 - 20, 590, w + 40, 270, tint(k, '#0c1715', .12), 50); rect(c, x - w / 2, 750, w, 130, k, 26); line(c, [[x, 622], [x, 744]], tint(k, '#0c1715', .2), 5); for (const q of [-1, 1]) { rect(c, x + q * (w / 2 + 6) - 42, 690, 84, 200, tint(k, '#ffffff', .08), 36); rect(c, x + q * (w / 2 - 20) - 10, 884, 20, 24, C.woodD, 4) } })
+const bench = PHU((x = 960, w = 560) => (c, t, s) => { const k = byDay(s.d, '#a06a48', '#a87150', '#5f362b', '#333c3b'); shadow(c, x, 948, w * .55); for (const y of [650, 700]) rect(c, x - w / 2, y, w, 32, k, 8); rect(c, x - w / 2 - 14, 800, w + 28, 32, tint(k, '#ffffff', .12), 8); for (const q of [-1, 1]) { rect(c, x + q * (w / 2 - 50) - 9, 640, 18, 170, tint(k, '#120d10', .4)); rect(c, x + q * (w / 2 - 50) - 9, 830, 18, 116, tint(k, '#120d10', .4)) } })
+const chair = PHU((x, col = C.clay) => (c, t, s) => { const k = tint(col, '#13242a', s.d[3] * .4); shadow(c, x, 950, 130); rect(c, x - 82, 600, 164, 220, k, 40); rect(c, x - 90, 796, 180, 40, tint(k, '#ffffff', .1), 12); for (const q of [-1, 1]) rect(c, x + q * 74 - 7, 830, 14, 118, C.woodD, 4) })
+const round = PHU((x, w = 420, y = 800) => (c, t, s) => { const k = byDay(s.d, '#b98158', '#bd875d', '#7c452f', '#4a4540'); shadow(c, x, 968, w * .5); rect(c, x - 13, y, 26, 160, C.woodD); ell(c, x, 962, w * .2, 13, C.woodD); ell(c, x, y + 10, w / 2, 30, tint(k, '#120d10', .3)); ell(c, x, y, w / 2, 30, tint(k, '#ffffff', .14)) })
+const desk = PHU((x, w = 620, y = 790) => (c, t, s) => { const k = byDay(s.d, '#c39468', '#c8996c', '#8b5138', '#55534c'); shadow(c, x, 985, w * .5); for (const q of [-1, 1]) rect(c, x + q * (w / 2 - 36) - 12, y, 24, 190, tint(k, '#120d10', .4), 4); rect(c, x - w / 2, y, w, 30, tint(k, '#ffffff', .12), 6); rect(c, x - w / 2 + 14, y + 30, w - 28, 74, k, 4) })
 /* giường nhìn chính diện: ai = [[tên, x, 'cảm-xúc hướng', [giây, '...']]] */
 const bedI = (x, w, who, col = C.blue) => { const ppl = who.map(([n, px, base, ...r]) => { const st = [[-1e9, tokens({ turn: 0, tilt: 0, lean: 0, gx: 0, pose: 'down', st: 'st', ...MOOD.smile }, base)]]; for (const [t, q] of r) st.push([t, tokens(st.at(-1)[1], q)]); return [CAST[n], px, st] }); return (c, t, s) => {
   const n = s.d[3], wood = tint('#8a5237', '#13242a', n * .5); rect(c, x - w / 2 - 34, 470, w + 68, 420, wood, [70, 70, 0, 0]); rect(c, x - w / 2 - 8, 500, w + 16, 380, tint(wood, '#ffffff', .1), [54, 54, 0, 0]); rect(c, x - w / 2, 690, w, 260, tint('#f3ead6', '#21424c', n * .5), 20)
@@ -1188,10 +1195,10 @@ const grow = (x, y, s, keys) => (c, t) => { const g = kf(t, keys); at(c, x, y, s
 const wall = (x, y0, w, h, a, b, col = C.clay) => (c, t) => { const n = Math.ceil(h / 46), p = kf(t, [[a, 0], [b, 1]]); for (let r = 0; r < n * p; r++) for (let q = 0; q < Math.ceil(w / 92); q++) { const f = clamp(n * p - r); alpha(c, f, () => rect(c, x - w / 2 + q * 92 + (r % 2 ? 4 : 0), y0 - (r + 1) * 46 - (1 - f) * 40, 86, 40, tint(col, '#2a1a1a', rnd(r * 7 + q) * .22), 5)) } }
 const F = f => (c, t, s) => f(c, t, s)
 const fadeIn = (a, b, item) => Object.assign((c, t, s) => alpha(c, Math.min(seg(t, a, a + .6), 1 - seg(t, b - .6, b)), c => item(c, t, s)), { o: item.o })
-const dim = (a, b, v = .5, col = '#0d1a1d') => (c, t) => alpha(c, v * io(seg(t, a, a + 1)) * (1 - io(seg(t, b - 1, b))), () => rect(c, -200, -200, W + 400, H + 400, col))
-const sparkI = (x, y, s, a, col) => (c, t) => spark(c, x, y, s, seg(t, a, a + .8), col)
-const rainI = (n = 90, a = .5) => (c, t) => { for (let i = 0; i < n; i++) { const x = rnd(i) * 2100 - 60, y = ((t * (1.1 + rnd(i + 5) * .5) + rnd(i + 50)) % 1) * 1200 - 60; alpha(c, a, () => line(c, [[x, y], [x - 7, y + 40]], '#cfe3e8', 3)) } }
-const petals = (n = 26) => (c, t) => { for (let i = 0; i < n; i++) { const u = (t * (.05 + rnd(i) * .05) + rnd(i + 20)) % 1; at(c, rnd(i + 3) * W + Math.sin(t + i) * 50, u * 1100 - 20, 1, () => ell(c, 0, 0, 11, 6, [C.rose, C.red, C.cream][i % 3]), t * .8 + i) } }
+const dim = PHU((a, b, v = .5, col = '#0d1a1d') => (c, t) => alpha(c, v * io(seg(t, a, a + 1)) * (1 - io(seg(t, b - 1, b))), () => rect(c, -200, -200, W + 400, H + 400, col)))
+const sparkI = PHU((x, y, s, a, col) => (c, t) => spark(c, x, y, s, seg(t, a, a + .8), col))
+const rainI = PHU((n = 90, a = .5) => (c, t) => { for (let i = 0; i < n; i++) { const x = rnd(i) * 2100 - 60, y = ((t * (1.1 + rnd(i + 5) * .5) + rnd(i + 50)) % 1) * 1200 - 60; alpha(c, a, () => line(c, [[x, y], [x - 7, y + 40]], '#cfe3e8', 3)) } })
+const petals = PHU((n = 26) => (c, t) => { for (let i = 0; i < n; i++) { const u = (t * (.05 + rnd(i) * .05) + rnd(i + 20)) % 1; at(c, rnd(i + 3) * W + Math.sin(t + i) * 50, u * 1100 - 20, 1, () => ell(c, 0, 0, 11, 6, [C.rose, C.red, C.cream][i % 3]), t * .8 + i) } })
 /* chia đôi màn hình: hai nơi, một câu chuyện */
 const half = (side, set, items) => { const [n, dn = 'm'] = set.split(':'); return (c, t, s) => { c.save(); c.beginPath(); if (side < 0) { c.moveTo(-10, -10); c.lineTo(1010, -10); c.lineTo(910, 1090); c.lineTo(-10, 1090) } else { c.moveTo(1010, -10); c.lineTo(1930, -10); c.lineTo(1930, 1090); c.lineTo(910, 1090) } c.closePath(); c.clip(); c.translate(side * 480, 0); const s2 = { ...s, d: DAYS[dn] }; c.save(); nen(n, items, c, t, s2.d, s2); c.restore(); for (const f of items) { c.save(); f(c, t, s2); c.restore() } c.restore(); if (side > 0) line(c, [[1010, -10], [910, 1090]], C.cream, 14) } }
 
@@ -1199,13 +1206,31 @@ const S = (a, set, how, items, o = {}) => {
   const [n, dn = 'm'] = set.split(':'), i = SHOTS.length, s = { a, n, d: DAYS[dn], vang: (VOID[n] || ['lake', 'rainwin', 'sill', 'sea'].includes(n)) && !items.some(f => NGUOI.has(f)) }, dir = i % 2 ? 1 : -1; if (!SET[n] || !DAYS[dn]) throw Error('bối cảnh? ' + set)
   if (SHOTS.at(-1)?.[0] >= a) throw Error('sai thứ tự ở ' + a)
   const [h, ...xy] = how.split('@'), [ax, ay] = (xy[0] ?? '960,520').split(',').map(Number)
+  const nguoi = items.some(f => f.p), mon = items.filter(f => f.i)
+  const day = mon.map(f => f.o[0]), ngang = day.length && Math.max(...day.map(b => b[3])) - Math.min(...day.map(b => b[3])) < 190
+  const bay = !nguoi && (VOID[n] || n === 'lake') && mon.length === items.length && mon.length <= 4 && ngang // chỉ có vài món trên nền trống → đặt lên bậu gỗ
   SHOTS.push([a, (c, t) => {
-    const e = SHOTS[i + 1]?.[0] ?? SHOTS.end ?? 4606.4, u = clamp((t - a) / (e - a))
+    const e = SHOTS[i + 1]?.[0] ?? SHOTS.end ?? 4606.4, u = clamp((t - a) / (e - a)), m0 = c.getTransform()
     if (o.to) s.d = DAYS[dn].map((v, j) => mix(v, DAYS[o.to[2]][j], io(seg(t, o.to[0], o.to[1]))))
-    const k = o.cam; if (k) cam(c, kf(t, k.map(q => [q[0], q[1]])), kf(t, k.map(q => [q[0], q[2]])), kf(t, k.map(q => [q[0], q[3]]))); else cam(c, 960 + dir * mix(-14, 14, u), 540, mix(1.03, 1.075, dir > 0 ? u : 1 - u))
-    c.save(); nen(n, items, c, t, s.d, s); c.restore()
-    for (const f of items) { c.save(); f(c, t, s); c.restore() }
-  }, h || 'fade', h === 'arch' ? .8 : h === 'cut' ? 0 : .6, ax, ay])
+    const k = o.cam, f0 = !k && khung(items, t, i)
+    let z = 1.03
+    if (k) { z = kf(t, k.map(q => [q[0], q[3]])); cam(c, kf(t, k.map(q => [q[0], q[1]])), kf(t, k.map(q => [q[0], q[2]])), z) }
+    else if (f0) { z = Math.min(f0.z, n === 'stage' ? 1.16 : 9) * mix(.965, 1.035, io(u)); cam(c, f0.x + dir * mix(-18, 18, u), f0.y, z) }
+    else { z = mix(1.03, 1.1, dir > 0 ? u : 1 - u); cam(c, 960 + dir * mix(-24, 24, u), 540, z) }
+    if (z > 1.17) { // cảnh gần: nền nhoè nhẹ cho người nổi lên
+      const m = c.getTransform(), q = z > 1.4 ? .46 : .62, w = Math.ceil(c.canvas.width * q), H2 = Math.ceil(c.canvas.height * q), b = buf('nen', w, H2)
+      b.setTransform(m.a * q, 0, 0, m.d * q, (m.e - m0.e) * q, (m.f - m0.f) * q); nen(n, items, b, t, s.d, s)
+      c.save(); c.setTransform(m0); c.imageSmoothingQuality = 'high'; const w2 = Math.ceil(w / 2), h2 = Math.ceil(H2 / 2), b2 = buf('nen2', w2, h2); b2.imageSmoothingQuality = 'high'; b2.drawImage(b.canvas, 0, 0, w, H2, 0, 0, w2, h2); c.drawImage(b2.canvas, 0, 0, w2, h2, 0, 0, W, H); c.restore()
+    } else { c.save(); nen(n, items, c, t, s.d, s); c.restore() }
+    if (bay) tinhVat(c, s.d)
+    for (const f of items) {
+      c.save()
+      if (bay && f.i) { const { x, y, s: q, a: t0, b: t1 } = f.i, p = showP(t, t0, t1); if (p > 0) shadow(c, x, 803, 52 * q * p, .3); c.translate(0, 798 - (y + 46 * q)) }
+      else if (nguoi && f.i && !f.i.co && !((n === 'walk' || n === 'street') && f.i.y >= 280 && f.i.y < 640)) { const { x, y, s: q, a: t0, b: t1 } = f.i, r = Math.min(64 * q, 92), che = items.some(g => { if (!g.p) return false; const h = g.p(t); return Math.hypot(h.X - x, h.Y - (h.sit ? 190 : 358) * h.s - y) < r + 62 * h.s }) || items.some(g => g !== f && g.i && Math.hypot(g.i.x - x, g.i.y - y) < r + Math.min(64 * g.i.s, 92)); if (!che) bubble(c, x, y, r, showP(t, t0, t1), () => {}, { tail: [x > 960 ? -.9 : .9, 1.25], col: '#fbf6ea' }) }
+      f(c, t, s); c.restore()
+    }
+    c.setTransform(m0); mauNen(c, s.d, t)
+  }, h === 'cut' ? 'cut' : 'fade', h === 'cut' ? 0 : .7, ax, ay])
 }
 /* nhiều khung cạnh nhau, mỗi khung một cảnh nhỏ có tâm x = 960 */
 const cho = (set, a, w, h, z, items) => { // bối cảnh mờ của ô chưa tới lượt: vẽ một lần rồi dùng lại
@@ -1214,7 +1239,7 @@ const cho = (set, a, w, h, z, items) => { // bối cảnh mờ của ô chưa t�
   const q = document.createElement('canvas'), b = q.getContext('2d'), [m, dn = 'm'] = set.split(':'), d = DAYS[dn]; q.width = Math.ceil(w); q.height = Math.ceil(h)
   b.save(); b.translate(w / 2 - 960 * z, h - 1040 * z); b.scale(z, z); nen(m, items, b, a, d, { a, d }); b.restore(); rect(b, 0, 0, w, h, 'rgba(251,246,234,.5)'); return cho.key[key] = q
 }
-const panels = (list, { y = 80, h = 800, gap = 28, z = .86, x0 = 80, w0 = 1760 } = {}) => (c, t, s) => { const n = list.length, w = (w0 - gap * (n - 1)) / n; list.forEach(([a, set, items], i) => { const p = out(seg(t, a, a + .7)), X = x0 + i * (w + gap); if (p < 1) { c.save(); c.beginPath(); c.roundRect(X, y, w, h, 30); c.clip(); c.drawImage(cho(set, a, w, h, z, items), X, y, w, h); c.restore() } if (p <= 0) return; const Y = y + (1 - p) * 1000 * (i % 2 ? -1 : 1), [m, dn = 'm'] = set.split(':'), s2 = { a, d: DAYS[dn] }; c.save(); alpha(c, .2, () => rect(c, X + 8, Y + 12, w, h, '#0c1715', 34)); rect(c, X - 9, Y - 9, w + 18, h + 18, '#fbf6ea', 38); c.beginPath(); c.roundRect(X, Y, w, h, 30); c.clip(); c.translate(X + w / 2 - 960 * z, Y + h - 1040 * z); c.scale(z, z); c.save(); nen(m, items, c, t, s2.d, s2); c.restore(); for (const f of items) { c.save(); f(c, t, s2); c.restore() } c.restore() }) }
+const panels = (list, { y = 80, h = 800, gap = 28, z = .86, x0 = 80, w0 = 1760 } = {}) => Object.assign((c, t, s) => { const n = list.length, w = (w0 - gap * (n - 1)) / n; list.forEach(([a, set, items], i) => { const p = out(seg(t, a, a + .7)), X = x0 + i * (w + gap); if (p < 1) { c.save(); c.beginPath(); c.roundRect(X, y, w, h, 30); c.clip(); c.drawImage(cho(set, a, w, h, z, items), X, y, w, h); c.restore() } if (p <= 0) return; const Y = y + (1 - p) * 1000 * (i % 2 ? -1 : 1), [m, dn = 'm'] = set.split(':'), s2 = { a, d: DAYS[dn] }; c.save(); alpha(c, .2, () => rect(c, X + 8, Y + 12, w, h, '#0c1715', 34)); rect(c, X - 9, Y - 9, w + 18, h + 18, '#fbf6ea', 38); c.beginPath(); c.roundRect(X, Y, w, h, 30); c.clip(); c.translate(X + w / 2 - 960 * z, Y + h - 1040 * z); c.scale(z, z); c.save(); nen(m, items, c, t, s2.d, s2); c.restore(); for (const f of items) { c.save(); f(c, t, s2); c.restore() } c.restore() }) }, { nhieuO: 1 })
 const balanceMini = (x, y) => (c, t) => at(c, x, y, 1.9, () => ICON.scale(c, t))
 const guong = (x, y, s, who, moods, extra) => (c, t, sc) => { shadow(c, x, 968, 200 * s); rect(c, x - 215 * s, y - 330 * s, 430 * s, 800 * s, byDay(sc.d, '#a9744e', '#b17c54', '#6d3f2f', '#33393a'), 215 * s); c.save(); c.beginPath(); c.roundRect(x - 190 * s, y - 305 * s, 380 * s, 750 * s, 190 * s); c.clip(); c.fillStyle = vgrad(c, y - 300 * s, y + 450 * s, '#dcebea', '#a9c6ca'); c.fillRect(x - 300, y - 400, 600, 1100); A(who, x, 'mid 0 ' + moods[0], ...moods.slice(1), { y: y + 480 * s, s: 1.9 * s })(c, t); if (extra) extra(c, t); alpha(c, .25, () => P(c, `M${x - 150 * s} ${y + 60 * s}L${x - 20 * s} ${y - 290 * s}h${50 * s}L${x - 120 * s} ${y + 160 * s}z`, '#ffffff')); c.restore() }
 const vong = (a, r) => F((c, t) => { c.lineWidth = 16; c.lineCap = 'round'; for (const q of [0, 1]) { const o = t * .8 + q * Math.PI; c.strokeStyle = q ? C.blue : C.mustard; c.beginPath(); c.arc(960, 430, r, o, o + 2.3); c.stroke(); at(c, 960 + Math.cos(o + 2.4) * r, 430 + Math.sin(o + 2.4) * r, 1, () => P(c, 'M-26 -22L24 0L-26 22z', q ? C.blue : C.mustard), o + 2.5 + Math.PI / 2) } })
@@ -1222,3 +1247,60 @@ const vong = (a, r) => F((c, t) => { c.lineWidth = 16; c.lineCap = 'round'; for 
 const TAP = {}, MO_DAU = [...SHOTS] // 2 phút 30 đầu của bản một mạch, nằm sẵn trong shots.js
 const phim = (id, end, dung) => { TAP[id] = [end, dung] }
 const chieu = id => { SHOTS.length = 0; [SHOTS.end] = TAP[id]; TAP[id][1]() }
+
+/* Nâng cấp hình: góc máy, độ sâu, ánh sáng, tĩnh vật. Dùng chung cho mọi phim. */
+const bufs = {}
+const buf = (id, w, h) => { const b = bufs[id] ??= document.createElement('canvas').getContext('2d'), k = b.canvas; if (k.width < w || k.height < h) { k.width = Math.max(w, k.width); k.height = Math.max(h, k.height) } b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-over'; b.globalAlpha = 1; b.clearRect(0, 0, k.width, k.height); return b }
+/* đèn chính từ trái trên: sáng ấm một bên, tối lạnh bên kia, viền sáng mảnh ở mép */
+function sang(c, X, Y, s, d, fn) {
+  const m = c.getTransform(), K = c.canvas
+  const P = [[-230, -500], [230, -500], [-230, 200], [230, 200]].map(([u, v]) => m.transformPoint({ x: X + u * s, y: Y + v * s })), px = P.map(q => q.x), py = P.map(q => q.y)
+  const x0 = Math.max(0, Math.floor(Math.min(...px))), y0 = Math.max(0, Math.floor(Math.min(...py)))
+  const w = Math.min(K.width, Math.ceil(Math.max(...px))) - x0, h = Math.min(K.height, Math.ceil(Math.max(...py))) - y0
+  if (w <= 0 || h <= 0) return
+  const b = buf('nguoi', w, h); b.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0); fn(b)
+  b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-atop'
+  const ti = Math.hypot(m.a, m.b), cx = m.transformPoint({ x: X, y: Y }).x - x0, r = 95 * s * ti, g = b.createLinearGradient(cx - r, 0, cx + r, h * .12)
+  const am = byDay(d, '#ffe2b8', '#fff0d0', '#ffb866', '#8fc4dd'), toi = byDay(d, '#4a3560', '#38405c', '#3a1c4a', '#08142c')
+  const rgba = (k, a) => `rgba(${hex(k)},${a})`
+  g.addColorStop(0, rgba(am, .06 + d[2] * .12 + d[3] * .08)); g.addColorStop(.42, rgba(am, 0)); g.addColorStop(.58, rgba(toi, 0)); g.addColorStop(1, rgba(toi, .15 + d[3] * .14))
+  b.fillStyle = g; b.fillRect(0, 0, w, h)
+  const v = buf('vien', w, h), o = Math.max(2, 4.5 * s * ti)
+  v.drawImage(b.canvas, 0, 0, w, h, 0, 0, w, h); v.globalCompositeOperation = 'destination-out'; v.drawImage(b.canvas, 0, 0, w, h, o, o * .7, w, h)
+  v.globalCompositeOperation = 'source-in'; v.fillStyle = byDay(d, '#fff4dc', '#fffaf0', '#ffd08a', '#b9e2f2'); v.fillRect(0, 0, w, h)
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(b.canvas, 0, 0, w, h, x0, y0, w, h); c.globalAlpha *= .22 + d[2] * .55 + d[3] * .5; c.drawImage(v.canvas, 0, 0, w, h, x0, y0, w, h); c.restore()
+}
+/* cỡ cảnh theo chỗ người và vật đứng: rộng, trung, cận luân phiên */
+function khung(items, q, i) {
+  const ppl = items.filter(f => f.p)
+  if (!ppl.length || !items.every(f => f.p || f.o || f.phu)) return null // có giường, thuyền… thì giữ góc rộng kẻo cắt mất
+  const kieu = [1, 2, 0][i % 3], B = items.flatMap(f => f.o ?? [])
+  for (const f of ppl) { let { X, Y, s, sit } = f.p(q); X = clamp(X, 140, W - 140); const top = Y - (sit ? 275 : 440) * s; B.push([X - 105 * s, top, X + 105 * s, kieu === 0 ? Y + (sit ? 130 * s : 10) : kieu === 1 ? Y - (sit ? -60 : 110) * s : top + 270 * s]) }
+  const x0 = Math.min(...B.map(b => b[0])), y0 = Math.min(...B.map(b => b[1])), x1 = Math.max(...B.map(b => b[2])), y1 = Math.max(...B.map(b => b[3]))
+  const z = clamp(Math.min(W / ((x1 - x0) * 1.16), H / ((y1 - y0) * 1.2)), 1.03, [1.12, 1.45, 1.65][kieu])
+  return { z, x: (x0 + x1) / 2, y: Math.min((y0 + y1) / 2, y0 + .37 * H / z) } // đỉnh đầu cách mép trên ít nhất 13%
+}
+function mauNen(c, d, t) { // chỉnh màu: soft-light giữ độ đậm (nắng ấm góc trên, bóng mát góc dưới), viền tối nhẹ, bụi sáng lúc chiều tối
+  c.save()
+  c.globalCompositeOperation = 'soft-light'
+  const am = hex(byDay(d, '#ffc27a', '#ffd9a0', '#ff8a2a', '#4f8fc0')), toi = hex(byDay(d, '#4a4aa0', '#3f5f8a', '#5a1f6e', '#10205a'))
+  const g = c.createLinearGradient(0, 0, W * .8, H); g.addColorStop(0, `rgba(${am},.6)`); g.addColorStop(.55, `rgba(${am},0)`); g.addColorStop(1, `rgba(${toi},.6)`); c.fillStyle = g; c.fillRect(0, 0, W, H)
+  c.globalCompositeOperation = 'source-over'
+  const v = c.createRadialGradient(960, 500, 620, 960, 540, 1250); v.addColorStop(0, 'rgba(20,12,24,0)'); v.addColorStop(1, 'rgba(20,12,24,.32)'); c.fillStyle = v; c.fillRect(0, 0, W, H)
+  c.globalCompositeOperation = 'screen'
+  const toiTroi = d[2] + d[3], bui = byDay(d, '#ffe6b8', '#fff6da', '#ffc070', '#a8d8ee')
+  if (toiTroi > .2) for (let i = 0; i < 11; i++) { const u = (t * (.008 + rnd(i + 90) * .012) + rnd(i + 7)) % 1; glow(c, rnd(i + 31) * W + Math.sin(t * .25 + i) * 60, H * (1.05 - u * 1.15), 5 + rnd(i + 55) ** 3 * 34, bui, .26 * toiTroi * Math.sin(u * Math.PI)) }
+  c.restore()
+}
+function tinhVat(c, d) { // bậu gỗ đặt đồ, có đèn ấm
+  const k = byDay(d, '#a9744e', '#b17c54', '#77432f', '#33393f')
+  glow(c, 960, 700, 760, '#ffcf7d', .22 + d[2] * .2 + d[3] * .25)
+  c.fillStyle = vgrad(c, 790, H, tint(k, '#fff3df', .14), tint(k, '#140c0a', .55)); c.fillRect(-200, 800, W + 400, H)
+  rect(c, -200, 792, W + 400, 14, tint(k, '#fff3df', .35))
+  for (const y of [870, 960]) line(c, [[-200, y], [W + 200, y]], 'rgba(30,16,10,.16)', 3)
+}
+/* 2 phút 30 đầu của bản một mạch dựng tay, giữ góc máy riêng: chỉ thêm ánh sáng người và chỉnh màu */
+let dungTay = false
+const nguoiGoc = person
+person = (c, o, t) => dungTay ? sang(c, o.x, o.y, Math.abs([o.s ?? 1].flat().at(-1)), NGAY ?? DAY.morning, b => nguoiGoc(b, o, t)) : nguoiGoc(c, o, t)
+for (const canh of MO_DAU) { const ve = canh[1]; canh[1] = (c, t) => { const m0 = c.getTransform(); NGAY = null; dungTay = true; ve(c, t); dungTay = false; c.save(); c.setTransform(m0); mauNen(c, NGAY ?? DAY.morning, t); c.restore() } }
