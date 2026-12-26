@@ -25,6 +25,9 @@ try { Object.assign(memory, JSON.parse(localStorage.getItem(KEY))) } catch { /* 
 const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(memory)) } catch { /* chế độ riêng tư: vẫn nghe được, chỉ không nhớ */ } }
 
 /* ---------- Phát ---------- */
+// Nghỉ giữa hai tập là một file im lặng thật: khóa màn hình điện thoại thì hẹn giờ dễ bị hệ thống dừng.
+const REST = 'audio/nghi.mp3'
+let resting = false
 let current = null, pendingSeek = null, pulse = null, sections = [], captions = [], lastSave = 0
 
 function savePosition() {
@@ -35,12 +38,13 @@ function savePosition() {
 }
 const now = () => pendingSeek ?? audio.currentTime
 
-function load(track, play, at = memory.pos[track.id] ?? 0) {
+function load(track, play, at = memory.pos[track.id] ?? 0, rest = false) {
   if (track !== current) {
     savePosition()
     current = track; memory.last = track.id; pulse = null; captions = []
     pendingSeek = at
-    audio.src = track.src; audio.playbackRate = audio.defaultPlaybackRate = memory.rate
+    resting = rest
+    audio.src = rest ? REST : track.src; audio.playbackRate = audio.defaultPlaybackRate = memory.rate
     getData(`data/pulse/${track.id}.bin`, r => r.arrayBuffer()).then(b => { if (b && current === track) pulse = new Uint8Array(b) })
     if (track === all || track.film) words(track)
     showTrack()
@@ -55,30 +59,33 @@ function start() {
   audio.play().catch(e => { if (e.name === 'NotAllowedError') $('status').textContent = 'Bấm phát để bắt đầu' })
   startAmbient()
 }
+function endRest(play = true) { resting = false; audio.src = current.src; if (play) start() }
 const toggle = () => audio.paused ? start() : audio.pause()
 function seek(t) {
   t = Math.max(0, Math.min(t, current.duration - 1))
-  if (audio.readyState) audio.currentTime = t; else pendingSeek = t
+  if (resting) { pendingSeek = t; endRest(!audio.paused) }
+  else if (audio.readyState) audio.currentTime = t; else pendingSeek = t
   paintTime()
 }
 function neighbour(step) { const i = episodes.indexOf(current); return i < 0 ? undefined : episodes[i + step] }
 
 audio.addEventListener('loadedmetadata', () => {
-  if (pendingSeek === null) return
+  if (pendingSeek === null || resting) return
   audio.currentTime = Math.min(pendingSeek, audio.duration - 1); pendingSeek = null; paintTime()
 })
 audio.addEventListener('timeupdate', () => { paintTime(); if (performance.now() - lastSave > 4000) savePosition() })
 audio.addEventListener('play', showPlaying)
 audio.addEventListener('pause', () => { if (!audio.error) $('status').textContent = ''; savePosition(); showPlaying() })
 audio.addEventListener('waiting', () => { $('status').textContent = 'Đang tải…' })
-audio.addEventListener('playing', () => { $('status').textContent = '' })
-audio.addEventListener('error', () => { $('status').textContent = 'Không tải được. Kiểm tra mạng rồi bấm phát lại.'; showPlaying() })
+audio.addEventListener('playing', () => { $('status').textContent = resting ? 'Nghỉ một chút…' : '' })
+audio.addEventListener('error', () => { if (resting) return endRest(); $('status').textContent = 'Không tải được. Kiểm tra mạng rồi bấm phát lại.'; showPlaying() })
 audio.addEventListener('ended', () => {
+  if (resting) return endRest()
   memory.done[current.id] = 1; delete memory.pos[current.id]
   const finished = current, next = neighbour(1)
   pendingSeek = 0 // chặn savePosition ghi lại vị trí cuối bài
   showHeard(finished); remember()
-  if (next && settings.autoplayNext) load(next, true)
+  if (next && settings.autoplayNext) load(next, true, undefined, true)
   else { audio.currentTime = 0; pendingSeek = null; paintTime() }
 })
 addEventListener('pagehide', savePosition)
