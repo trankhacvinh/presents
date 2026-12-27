@@ -231,12 +231,10 @@ function limb(c, a, b, l1, l2, bend, w, col, colEnd = col, out = 0) { // chân t
 function hand(c, x, y, ang, i, skin, kieu = 'xoe') {
   const s = Math.sin(ang), side = Math.abs(s) > .5 ? (i ? -1 : 1) * Math.sign(s) : Math.sign(Math.cos(ang)) || 1, d = tint(skin, '#a5583f', .42)
   at(c, x, y, [1, side], () => {
-    if (kieu === 'nam') { rect(c, -9, -11, 23, 22, skin, 9); for (const q of [-5, 0, 5]) line(c, [[8, q], [13, q]], d, 1.3); line(c, [[-3, -9], [8, -7]], skin, 7.5); line(c, [[0, -5], [9, -3.6]], d, 1.2); return }
-    line(c, [[-3, -6], [5, -14], [11, -16]], skin, 6.4)
-    path(c, 'M-11 -7C-4 -11 6 -11 11 -9L12 9C6 11 -4 10 -11 7z', skin)
-    const F = kieu === 'chi' ? [[-7, 31], [-2, 12], [3, 12], [7, 11]] : [[-7.2, 23], [-2.4, 27], [2.6, 26], [7.2, 21]]
-    for (const [q, l] of F) line(c, [[8, q], [l, q * (kieu === 'chi' ? .8 : .72) + 1]], skin, 6)
-    for (const q of [-4.8, .2, 4.9]) line(c, [[11, q], [kieu === 'chi' ? 15 : 22, q * .75 + 1]], d, 1)
+    if (kieu === 'nam') { rect(c, -10, -10, 23, 20, skin, 10); line(c, [[-3, -8], [7, -6.5]], skin, 7); alpha(c, .6, () => line(c, [[0, -3.500], [8, -2.500]], d, 1.1)); return }
+    if (kieu === 'chi') { line(c, [[6, -5], [29, -5]], skin, 6.4); path(c, 'M-11 -7C-3 -10 9 -11 14 -6C17 0 16 8 9 9.5C2 11 -5 9 -11 7z', skin); line(c, [[2, -3], [11, -1]], d, 1.1); return }
+    path(c, 'M-11 -7C-6 -9 0 -10 3 -10C6 -15 12 -17 13.5 -14C14.5 -11.5 11.500 -9 10.500 -8C18 -8.500 24 -4 24 1C24 7 17 10 9 10C2 10.500 -5 9 -11 7z', skin)
+    alpha(c, .5, () => { line(c, [[16, -1], [22, -.5]], d, 1); line(c, [[16, 3.500], [21.500, 4]], d, 1) })
   }, ang)
 }
 /* bàn tay nắm vật, đặt đè lên vật: r là nửa bề rộng */
@@ -356,8 +354,8 @@ function person(c, o, t) {
       if (!o.dress) alpha(c, .2, () => { path(c, `M${e[0] - 9} ${e[1] - 3}q8 5 16 0`, null, DAM, 1.8); line(c, [[g[0] - 9, g[1] - 5], [g[0] + 9, g[1] - 5]], DAM, 1.6) })
     })
     c.save(); c.translate(0, hipY); c.rotate(lean); c.translate(0, -hipY)
-    const hands = o.hands ?? [[-60, 150], [60, 150]], sx = sw - (m ? 14 : 12), sh = [[-sx, shY + 17], [sx, shY + 17]]
-    const arm = i => { const hd = Math.hypot(hands[i][0] - sh[i][0], hands[i][1] - 17), di = o.feet && o.elbow, rc = o.cam === i ? [60, 73] : o.reach ?? (di ? hd / 2 + 3 : hd > 128 && !o.elbow ? hd / 2 + 1.5 : sit ? clamp(hd / 2 + 14, 44, 72) : 72); return sleeve(c, sh[i], [hands[i][0], shY + hands[i][1]], rc, di && k ? k : o.elbow?.[i], o.elbow ? 0 : i ? 1 : -1, i, i ^ (o.near ?? 1) ? tint(top, DAM, .12) : top, skin, o) }
+    const hands = o.hands ?? [[-48, 150], [48, 150]], sx = sw - (m ? 14 : 12), sh = [[-sx, shY + 17], [sx, shY + 17]]
+    const arm = i => { const hd = Math.hypot(hands[i][0] - sh[i][0], hands[i][1] - 17), di = o.feet && o.elbow, rc = o.cam === i ? [60, 73] : o.reach ?? (di ? hd / 2 + 3 : hd > 128 && !o.elbow ? hd / 2 + 1.5 : hands[i][1] > 30 ? clamp(hd / 2 + 8, 34, 72) : sit ? clamp(hd / 2 + 14, 44, 72) : 72); return sleeve(c, sh[i], [hands[i][0], shY + hands[i][1]], rc, di && k ? k : o.elbow?.[i], o.elbow ? 0 : i ? 1 : -1, i, i ^ (o.near ?? 1) ? tint(top, DAM, .12) : top, skin, o) }
     if (o.hair === 'long') at(c, 0, shY - 56, big, () => head(c, o, t, true), tilt)
     const far = (o.near ?? 1) ? 0 : 1, kieu = o.rear ? 'tron' : o.ao ?? (o.dress && (o.dress > 80 || top === bot) ? 'tron' : AO[m ? 'nam' : 'nu'][so(o) % 5])
     if (kieu === 'hoodie') path(c, `M-34 ${shY + 8}C-40 ${shY - 26} 40 ${shY - 26} 34 ${shY + 8}z`, tint(top, DAM, .24))
@@ -584,7 +582,7 @@ function wayHome(c, t) {
   n.behind = null; n.chest = (k, sy, hy) => { path(k, `M-30 ${sy}L34 ${hy - 6}`, null, C.clayD, 8); rect(k, 14, hy - 22, 54, 50, C.clay, 9) }
   shadow(c, 640, 842, 96, .28); person(c, n, t); c.restore()
   const list = [['talk', 27.3], ['noodle', 28.9], ['tent', 30.7], ['hill', 32.2], ['duck', 34], ['sock', 35.3], ['cloud', 36.5]]
-  list.forEach(([k, a], i) => { const l = t - a; if (l < 0) return; const p = 1 - Math.exp(-l * 1.3); bubble(c, mix(770, 1060 + (i % 3) * 300, p) + Math.sin(l * .9 + i) * 10, mix(320, i % 3 === 1 ? 170 : 330, p), 112, pop(t, a, .6) * (1 - io(seg(l, 3.9, 4.3))), k2 => ICON[k](k2, t), { tail: l < 1.4 ? [-.9, 1.1] : [-.2, 1.3] }) })
+  list.forEach(([k, a], i) => { const l = t - a; if (l < 0) return; const p = 1 - Math.exp(-l * 1.3); bubble(c, mix(770, 1060 + (i % 3) * 300, p) + Math.sin(l * .9 + i) * 10, mix(320, i % 3 === 1 ? 170 : 330, p), 112, pop(t, a, .6) * (1 - io(seg(l, 3.9, 4.3))), k2 => dan(k2, k, t), { tail: l < 1.4 ? [-.9, 1.1] : [-.2, 1.3] }) })
   if (up > 0) for (let i = 0; i < 12; i++) { const a = 38 + i * .17, l = t - a; if (l > 0) bubble(c, [900, 1290, 1610, 1790, 1090, 1450, 330, 1700, 1190, 140, 1530, 1000][i], 900 - l * (150 + rnd(i) * 60), 62 + rnd(i + 3) * 34, pop(t, a, .5), k => at(k, 0, 0, .62, q => ICON[KINDS[i % 7]](q, t)), { tail: [Math.sin(i) * .3, 1.35] }) }
 }
 /* 9 · điện thoại buổi tối */
@@ -595,7 +593,7 @@ function phoneNight(c, t) {
   person(c, n, t); glow(c, 968, 680, 230, '#cfeaf2', .16); table(c, day)
   thing(c, '09', 968, 792, 1.55, -.12); n.hands.forEach((h, i) => nam(c, n.x + h[0] * n.s, n.y - 134 * n.s + h[1] * n.s + 4, 24, i))
   cup(c, 1290, 802, 2.3); steam(c, 1290, 690, .8, t)
-  ;['duck', 'tent', 'sock', 'noodle', 'cloud', 'talk'].forEach((k, i) => { const a = 41.6 + i * .62, l = t - a; if (l < 0) return; const p = out(seg(l, 0, .7)), sd = i % 2 ? 1 : -1; bubble(c, mix(968, 960 + sd * (330 + (i >> 1) * 150), p), mix(690, 470 - (i >> 1) * 125, p) + Math.sin(t * 1.4 + i) * 7, 92, pop(t, a, .5), q => at(q, 0, 0, .85, z => ICON[k](z, t)), { tail: [-sd * .8, 1.2] }) })
+  ;['duck', 'tent', 'sock', 'noodle', 'cloud', 'talk'].forEach((k, i) => { const a = 41.6 + i * .62, l = t - a; if (l < 0) return; const p = out(seg(l, 0, .7)), sd = i % 2 ? 1 : -1; bubble(c, mix(968, 960 + sd * (330 + (i >> 1) * 150), p), mix(690, 470 - (i >> 1) * 125, p) + Math.sin(t * 1.4 + i) * 7, 92, pop(t, a, .5), q => at(q, 0, 0, .85, z => dan(z, k, t)), { tail: [-sd * .8, 1.2] }) })
 }
 /* 10 · hai người trên cầu gỗ */
 function dock(c, t) {
@@ -903,7 +901,11 @@ Object.assign(ICON, {
   people: c => { mini(c, -26, -6, .75, C.glaze); mini(c, 26, -6, .75, C.clay); mini(c, 0, 4, .95, C.blue) },
   couple: c => { mini(c, -19, 4, .9, C.mustard); mini(c, 19, 0, .95, C.blue); at(c, 0, -40, .2, () => P(c, HEART, C.red)) },
   family: c => { mini(c, -26, -4, .85, C.mustard); mini(c, 26, -8, .9, C.blue); mini(c, 0, 20, .6, C.red) },
-  hand: c => { P(c, 'M-22 44V6L-30 -10C-34 -20 -24 -24 -18 -14L-12 -4V-34C-12 -44 0 -44 0 -34V-40C0 -50 12 -50 12 -40V-34C12 -44 24 -42 24 -32V-22C26 -30 36 -28 35 -18V14C34 30 26 34 24 44z', C.skin, C.skinD, 3) },
+  hand: c => { // bốn ngón khép đầu tròn và ngón cái, viền một lượt rồi tô đè
+    const F = [[-17, -30], [-5.5, -42], [6, -40], [17.5, -29]]
+    for (const [k, w] of [[C.skinD, 6], [C.skin, 0]]) { for (const [x, y] of F) line(c, [[x, 10], [x, y]], k, 11 + w); line(c, [[-14, 28], [-31, 3]], k, 13 + w); rect(c, -22.5 - w / 2, -2 - w / 2, 45 + w, 44 + w, k, 19 + w / 2) }
+    for (const [x, y] of [[-11.2, -22], [.3, -30], [11.8, -21]]) line(c, [[x, y], [x, 6]], C.skinD, 2)
+    P(c, 'M-12 14Q-2 22 -4 34', null, C.skinD, 2.400) },
   tele: c => { P(c, 'M-40 -26C-44 -44 -22 -44 -18 -34L-12 -18C-10 -10 -20 -6 -18 0C-10 14 0 22 8 24C14 26 16 14 24 16L40 24C48 28 44 46 28 46C-8 46 -38 10 -40 -26z', C.glazeD) },
   broom: c => at(c, 0, 0, 1, () => { rect(c, -4, -50, 8, 62, C.wood, 3); P(c, 'M-18 10H18L28 48H-28z', C.mustard); rect(c, -18, 6, 36, 10, C.red, 3) }, .25),
   shirt: c => P(c, 'M-20 -38Q0 -24 20 -38L48 -18L36 4L26 -2V42H-26V-2L-36 4L-48 -18z', C.blue),
@@ -915,7 +917,8 @@ Object.assign(ICON, {
   tag: c => { at(c, 0, 0, 1, () => { P(c, 'M-20 -40H20L34 -22V42H-34V-22z', C.cream); ell(c, 0, -24, 6, 6, C.woodD); line(c, [[-18, 6], [18, 6]], C.red, 6); line(c, [[-18, 22], [10, 22]], C.red, 6) }, .12) },
   crown: c => { P(c, 'M-42 30L-48 -24L-22 0L0 -38L22 0L48 -24L42 30z', C.mustard); rect(c, -42, 24, 84, 12, C.mustardD, 3) },
   knot: c => { P(c, 'M-48 0C-20 -40 20 40 48 0', null, C.red, 10); P(c, 'M-48 6C-10 40 10 -40 48 6', null, C.mustard, 10) },
-  handsh: c => { at(c, -20, 4, 1, () => rect(c, -34, -13, 60, 26, C.mustard, 8), .3); at(c, 20, 4, 1, () => rect(c, -26, -13, 60, 26, C.blue, 8), -.3); ell(c, 0, 10, 20, 15, C.skin); P(c, 'M-10 6q10 10 20 0', null, C.skinD, 3) },
+  handsh: c => { at(c, -20, 4, 1, () => rect(c, -34, -13, 56, 26, C.mustard, 8), .3); at(c, 20, 4, 1, () => rect(c, -22, -13, 56, 26, C.blue, 8), -.3)
+    for (const [k, w] of [[C.skinD, 5], [C.skin, 0]]) { line(c, [[-8, 9], [8, 11]], k, 22 + w); for (const [x, y] of [[-10, 20], [-1, 23], [8, 23]]) line(c, [[x, y - 8], [x + 4, y]], k, 8 + w / 2); line(c, [[-6, 4], [10, -3]], k, 9 + w) } },
   meal: c => { ell(c, 0, 8, 48, 32, C.white); ell(c, 0, 6, 38, 23, '#ecefe6'); ell(c, -12, 2, 18, 12, C.white); ell(c, 14, 0, 14, 9, C.glaze); ell(c, 8, 14, 13, 7, C.clay) },
   coffee: c => { rect(c, -28, -14, 48, 46, '#7fb0ba', [4, 4, 16, 16]); P(c, 'M20 -4h8a10 10 0 0 1 0 22h-8', null, '#7fb0ba', 7); ell(c, -4, -14, 24, 6, '#6b4a33'); for (const x of [-12, 4]) P(c, `M${x} -24q-6 -7 0 -13t0 -11`, null, 'rgba(150,160,155,.7)', 4) },
 })
@@ -1075,7 +1078,7 @@ for (const [n, v] of Object.entries(VOID)) SET[n] = (c, t, d, s) => {
 /* Ngôn ngữ dựng cảnh.
    S(giây, 'bối-cảnh:buổi', cách-vào, [vật...], tuỳ chọn). Mọi mốc đều là giây trong bản một mạch.
    A(tên, x, 'tư-thế cảm-xúc hướng', [giây, 'đổi thành'], ..., {y, s}) là một người. */
-const POSE = { down: [-60, 150, 60, 150], phone: [-30, 104, 30, 62], ear: [-58, 148, 56, -44], cup: [-14, 74, 26, 70], open: [-112, 78, 112, 78], shrug: [-104, 56, 104, 56], up: [-92, -92, 92, -92], wave: [-60, 150, 104, -64], chin: [34, 92, 7, 9], cross: [34, 78, -34, 86], chest: [-14, 62, 14, 58], hips: [-66, 112, 66, 112], point: [-60, 150, 128, 34], offer: [-56, 140, 122, 72], give: [40, 84, 118, 70], halt: [-60, 150, 118, 2], cover: [-20, -36, 20, -36], self: [33, 60, -33, 68], write: [-44, 100, 44, 100], carry: [-34, 82, 34, 82], cradle: [30, 78, -26, 84], reach: [-60, 150, 138, 92], scratch: [-60, 150, 44, -88], ears: [-54, -52, 54, -52], lap: [-22, 128, 22, 128], hug: [96, 44, 120, 84], pocket: [-46, 122, 46, 122], cook: [-50, 110, 92, 84] }
+const POSE = { down: [-48, 150, 48, 150], phone: [-30, 104, 30, 62], ear: [-58, 148, 56, -44], cup: [-14, 74, 26, 70], open: [-112, 78, 112, 78], shrug: [-104, 56, 104, 56], up: [-92, -92, 92, -92], wave: [-60, 150, 104, -64], chin: [34, 92, 7, 9], cross: [34, 78, -34, 86], chest: [-14, 62, 14, 58], hips: [-10, 116, 10, 116], point: [-60, 150, 128, 34], offer: [-56, 140, 122, 72], give: [40, 84, 118, 70], halt: [-60, 150, 118, 2], cover: [-20, -36, 20, -36], self: [33, 60, -33, 68], write: [-44, 100, 44, 100], carry: [-34, 82, 34, 82], cradle: [30, 78, -26, 84], reach: [-60, 150, 138, 92], scratch: [-60, 150, 44, -88], ears: [-54, -52, 54, -52], lap: [-22, 128, 22, 128], hug: [96, 44, 120, 84], pocket: [-46, 122, 46, 122], cook: [-50, 110, 92, 84] }
 const TWO = new Set(['book', 'gift', 'flower', 'baby', 'pot', 'suitcase0', 'laptop', 'cake', 'paper', 'photo', 'duo', 'letter', 'box', 'palette', 'invite', 'cert', 'basket', 'bowl', 'pack', 'toy', 'meal'])
 const M = (mouth, eyes = 'open', brow = 0, x = {}) => ({ mouth, eyes, brow, blush: 1, tears: 0, gy: 0, ...x })
 const MOOD = { smile: M('smile'), happy: M('laugh', 'happy'), laugh: M('laugh'), soft: M('smile', 'closed'), sad: M('sad', 'open', -.9, { gy: 3 }), worry: M('small', 'open', -.9), flat: M('flat'), angry: M('flat', 'open', 1.2), shout: M('talk', 'open', 1.3), shy: M('smile', 'closed', -.3, { blush: 2 }), cry: M('sad', 'closed', -1.1, { tears: 1 }), tired: M('flat', 'closed', -.5), sleep: M('small', 'closed'), wow: M('o', 'open', -.3), talk: M('talk'), asks: M('talk', 'open', -.7), think: M('small', 'open', -.2, { gy: -5 }), wry: M('smile', 'open', -.9), calm: M('small') }
@@ -1102,12 +1105,13 @@ const CAST = {
 const LERP = ['turn', 'tilt', 'lean', 'brow', 'gx', 'gy', 'blush', 'tears', 'h0', 'h1', 'h2', 'h3']
 function tokens(prev, str) {
   const s = { ...prev }
+  let cam = null // đồ vật ghi bằng +x trong cùng chuỗi thì đổi dáng tay không làm rơi
   for (const k of str.split(/\s+/).filter(Boolean)) {
-    if (POSE[k]) { s.pose = k; s.hold = k === 'phone' || k === 'ear' ? 'phone' : k === 'cup' ? 'cup' : null }
+    if (POSE[k]) { s.pose = k; s.hold = k === 'phone' || k === 'ear' ? 'phone' : k === 'cup' ? 'cup' : cam }
     else if (MOOD[k]) Object.assign(s, MOOD[k]); else if (LOOK[k]) Object.assign(s, LOOK[k]); else if (STANCE[k]) s.st = k
-    else if (k[0] === '+') s.hold = k.slice(1) || null; else throw Error('không hiểu: ' + k + ' trong "' + str + '"')
+    else if (k[0] === '+') s.hold = cam = k.slice(1) || null; else throw Error('không hiểu: ' + k + ' trong "' + str + '"')
   }
-  const p = POSE[s.pose === 'down' && s.st !== 'tb' && TWO.has(s.hold) ? 'carry' : s.pose], flip = s.turn < 0, tb = s.st === 'tb', f = v => tb && v > 30 ? 30 + (v - 30) * (v > 110 ? .5 : .24) : v
+  const p = POSE[s.pose === 'down' && s.st !== 'tb' && TWO.has(s.hold) ? 'carry' : !s.hold && s.st !== 'tb' && (s.pose === 'write' || s.pose === 'carry') ? 'hips' : !s.hold && s.st === 'tb' && s.pose === 'write' ? 'lap' : s.pose], flip = s.turn < 0, tb = s.st === 'tb', f = v => tb && v > 30 ? 30 + (v - 30) * (v > 110 ? .5 : .24) : v
   Object.assign(s, flip ? { h0: -p[2], h1: f(p[3]), h2: -p[0], h3: f(p[1]) } : { h0: p[0], h1: f(p[1]), h2: p[2], h3: f(p[3]) }); s.flip = flip
   return s
 }
@@ -1150,7 +1154,23 @@ function A(name, x, base, ...rest) {
 }
 /* ---- vật và ý nghĩ ---- */
 const showP = (t, a, b) => pop(t, a ?? -9, .5) * (1 - io(seg(t, (b ?? 1e9) - .35, b ?? 1e9)))
-const ic = (c, k, t) => { if (typeof k === 'function') k(c, t); else if (ICON[k]) ICON[k](c, t); else throw Error('không có đồ ' + k) }
+/* biểu tượng kiểu nhãn dán: viền kem, bóng đổ, sáng trên tối dưới. Hình đứng yên vẽ một lần rồi dùng lại, hình động vẽ mỗi khung. */
+const DAN = new Map(), NHAP = [0, 0, 0].map(() => document.createElement('canvas'))
+function dan(c, k, t) {
+  const m = c.getTransform(), z = Math.min(4, 2 ** (Math.ceil(Math.log2(Math.hypot(m.a, m.b) || 1) * 3) / 3)), dong = /^\(c, *t\b/.test(ICON[k]), khoa = k + ' ' + z
+  let o = !dong && DAN.get(khoa)
+  if (!o) {
+    const W = Math.ceil(220 * z), [A, B, C2] = NHAP; o = dong ? C2 : document.createElement('canvas'); A.width = A.height = B.width = B.height = o.width = o.height = W
+    const a = A.getContext('2d'); a.setTransform(z, 0, 0, z, W / 2, W / 2); ICON[k](a, t)
+    a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'source-atop'; const g = a.createLinearGradient(0, W / 2 - 55 * z, 0, W / 2 + 55 * z); g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(60,20,20,.22)'); a.fillStyle = g; a.fillRect(0, 0, W, W)
+    const b = B.getContext('2d'); for (let i = 0; i < 16; i++) b.drawImage(A, Math.cos(i / 16 * TAU) * 6.5 * z, Math.sin(i / 16 * TAU) * 6.5 * z)
+    b.globalCompositeOperation = 'source-in'; b.fillStyle = '#fffaf0'; b.fillRect(0, 0, W, W)
+    const x = o.getContext('2d'); x.shadowColor = 'rgba(40,16,24,.42)'; x.shadowBlur = 14 * z; x.shadowOffsetY = 7 * z; x.drawImage(B, 0, 0); x.shadowColor = 'transparent'; x.drawImage(A, 0, 0)
+    if (!dong) { DAN.set(khoa, o); if (DAN.size > 32) DAN.delete(DAN.keys().next().value) }
+  }
+  c.drawImage(o, -110, -110, 220, 220)
+}
+const ic = (c, k, t) => { if (typeof k === 'function') k(c, t); else if (ICON[k]) dan(c, k, t); else throw Error('không có đồ ' + k) }
 const pick = (k, t) => { if (!Array.isArray(k)) return [k, -9]; let i = k.length - 1; while (i && k[i][0] > t) i--; return [k[i][1], k[i][0]] }
 /* đồ màu nhạt chìm trên bong bóng trắng: lót nền xanh */
 const NHAT = new Set(['bill', 'paper', 'letter', 'mail', 'cert', 'fence', 'mask', 'maskSad', 'dish', 'meal', 'tag', 'medic', 'book', 'plane'])
