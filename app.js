@@ -75,6 +75,15 @@ audio.addEventListener('loadedmetadata', () => {
 })
 audio.addEventListener('timeupdate', () => { paintTime(); if (performance.now() - lastSave > 4000) savePosition() })
 audio.addEventListener('play', showPlaying)
+// Thống kê Umami: mỗi tập đếm một lượt nghe mỗi lần mở trang, rồi 4 phút báo một lần để mục người đang truy cập còn thấy người đang nghe.
+// Dựa vào timeupdate vì điện thoại khoá màn hình thì hẹn giờ có thể ngủ, còn tiếng vẫn chạy.
+const heard = new Set()
+let beat = 0
+audio.addEventListener('timeupdate', () => {
+  if (audio.paused || resting || (heard.has(current.id) && Date.now() - beat < 240000)) return
+  window.umami?.track(heard.has(current.id) ? 'dang-nghe' : 'nghe', { tap: current.id })
+  heard.add(current.id); beat = Date.now()
+})
 audio.addEventListener('pause', () => { if (!audio.error) $('status').textContent = ''; savePosition(); showPlaying() })
 audio.addEventListener('waiting', () => { $('status').textContent = 'Đang tải…' })
 audio.addEventListener('playing', () => { $('status').textContent = resting ? 'Nghỉ một chút…' : '' })
